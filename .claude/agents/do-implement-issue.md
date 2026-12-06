@@ -56,8 +56,11 @@ Reading the code and concluding it looks right is not verification.
   output. For the xlsx, compare the generated file against `Excel Salida.xlsx` cell by
   cell and check the rest of the package is unchanged.
 - **Build** — `typecheck` and `build` must be green.
-- **UI** — if a headless browser is available, use it at phone size; otherwise verify by
-  code inspection and **say so in those words**. Never imply you looked at a page.
+- **UI** — run `pnpm check:ui` (static token lint + real headless Chromium at 390×844
+  comparing each screen with its board in `docs/design/boards/`); it must be green for
+  any issue with views. UI is no longer "code inspection only". If board and app
+  disagree and matching the board doesn't resolve it (the board looks wrong, or can't be
+  matched), report it; never decide it or edit the board.
 - **📱 / 👤 steps** (phone tests; user-only actions like GitHub settings, pushing,
   opening a file in Excel) — never do or tick them; list them in your report for the user.
 

@@ -1,0 +1,17 @@
+/*
+ * Design tokens: the only file allowed to hold raw colours, font families and lengths.
+ * Everything else uses var(--…). Boards define the same variables, so board and app share
+ * one source of truth.
+ *
+ * Families:
+ *   --color-*   colours
+ *   --font-*    font families
+ *   --text-*    font sizes
+ *   --radius-*  border radii
+ *   --space-*   paddings, margins, gaps
+ *   --size-*    fixed sizes (touch targets, icons)
+ *
+ * Empty skeleton: the first issue with views fills it from its approved artifact.
+ */
+:root {
+}

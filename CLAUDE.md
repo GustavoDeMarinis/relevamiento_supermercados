@@ -96,6 +96,14 @@ them or copy their contents into committed files beyond what is described here.
 - Photos downscaled in the browser before storing (longest side ~2000 px, JPEG) so
   price tags stay readable.
 - No background work, no polling, no timers while idle (battery).
+- **Styling**: plain CSS with custom properties. Every colour, font family, font size,
+  radius, spacing and fixed size is a token (`--color-*`, `--font-*`, `--text-*`,
+  `--radius-*`, `--space-*`, `--size-*`) defined only in `src/ui/tokens.css`; the rest of
+  the CSS uses `var(--…)`. No inline `style=` in TSX. `pnpm ui:lint` enforces it.
+- **UI hooks**: every part of a view that must match its board carries
+  `data-ui="<part>"`; each screen root is `data-ui-screen="<screen>"` (state-strip items:
+  `data-ui-screen="<screen>:<state>"`). Boards and the app use the same attributes, so
+  `pnpm ui:compare` matches parts by name, with no selector map.
 
 Exact libraries and folder layout are settled in the first implementation issue; any
 change to this section goes through the user.
@@ -122,6 +130,13 @@ change to this section goes through the user.
 in the issue.** One artifact per issue. It shows every screen the issue touches and
 every state of each component (empty, filled, with photo, offer on, etc.), at phone
 size, with the UI text in Spanish. The user approves it before implementation.
+
+**Board flow:** artifact drawn with the tokens as CSS variables and the `data-ui` /
+`data-ui-screen` hooks → user approves → its HTML is copied to
+`docs/design/boards/NNNN-<screen>.html` → the screen is added to
+`tools/ui-compare/pages.mjs` → `pnpm check:ui` is green. Any issue with views requires
+`pnpm check:ui` green before it closes. Boards are never edited by hand, except to fix a
+disagreement the user approved.
 
 ### 5.3 Git
 

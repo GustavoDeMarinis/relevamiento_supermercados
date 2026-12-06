@@ -12,3 +12,4 @@ dev-dist/
 
 # LibreOffice lock files
 .~lock.*
+tools/ui-compare/out/

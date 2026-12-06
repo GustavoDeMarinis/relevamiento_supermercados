@@ -9,7 +9,11 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "spike:patch": "tsx scripts/spike-patch.ts"
+    "spike:patch": "tsx scripts/spike-patch.ts",
+    "ui:lint": "node tools/ui-compare/src/lint.mjs",
+    "ui:compare": "node tools/ui-compare/src/compare.mjs",
+    "ui:selftest": "node tools/ui-compare/src/selftest.mjs",
+    "check:ui": "node tools/ui-compare/src/check.mjs"
   },
   "dependencies": {
     "jszip": "^3.10.2",
@@ -19,6 +23,7 @@
     "@preact/preset-vite": "^2.10.6",
     "@types/node": "^26.6.11",
     "exceljs": "^4.4.0",
+    "playwright": "1.65.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",

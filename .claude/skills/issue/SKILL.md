@@ -54,6 +54,14 @@ If the issue changes anything visible, **it isn't finished without its artifact*
 - **Every component with several states shows all of them.** Draw each screen once in
   its main state; other states of a component go in a labelled **state strip** next to
   or below it (empty / filled / offer on / with photo / no photo / loading / error…).
+- The artifact must be machine-comparable: define the tokens as CSS variables in one
+  `:root` block (`--color-*`, `--font-*`, `--text-*`, `--radius-*`, `--space-*`,
+  `--size-*`), use only `var(--…)` elsewhere, mark every phone frame and state-strip item
+  with `data-ui-screen="<screen>"` / `data-ui-screen="<screen>:<state>"` and every part
+  with `data-ui="<part>"`.
+- The issue's steps include "copy approved board to `docs/design/boards/NNNN-<screen>.html`"
+  and "add the screen to `tools/ui-compare/pages.mjs`", and its verification includes
+  `pnpm check:ui` green.
 - Put the artifact link in the issue header and tell the user which screens and states
   it shows. The user approves the artifact before implementation.
 
