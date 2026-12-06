@@ -165,10 +165,10 @@ Each stage becomes one issue (or more) when it's written. Tick when the issue cl
 
 - [x] 0001 — Risk spikes: xlsx patching reproduces `Excel Salida.xlsx`; photos share to
       Google Photos keeping their names; `.xlsx` can't be shared, so mail = download + `mailto:`.
-- [ ] 0002 — UI compare tool: `pnpm check:ui` (token lint + Playwright compare of
+- [x] 0002 — UI compare tool: `pnpm check:ui` (token lint + Playwright compare of
       each screen against its approved board).
-- [ ] Load the Excel, build the product list, autosave; re-import a Finalizado.
-- [ ] Survey a product: price, offer, photo (take, view, retake, delete).
+- [ ] 0003 — Survey products: load the Excel, product list, price / offer / photo (take,
+      view, retake, delete), autosave, re-import a Finalizado. Dark theme.
 - [ ] List navigation: categories, index, search, pending filter, progress.
 - [ ] Submit wizard: Excel, guided album, Gmail.
 - [ ] Offline + install + GitHub Pages deploy + full test on her phone.

@@ -107,4 +107,7 @@ phone size, part by part, with side-by-side screenshots. A reduced port of
 - [x] Criterion 5: `pnpm check:ui` green with "no pages configured".
 - [x] Criterion 6: CLAUDE.md, `/issue` and `do-implement-issue` contain the rules above.
 - [x] `pnpm typecheck` and `pnpm build` still green.
-- [ ] 👤 Open `tools/ui-compare/out/compare.png` and confirm the side-by-side looks usable.
+- [x] 👤 Open `tools/ui-compare/out/compare.png` and confirm the side-by-side looks usable.
+
+> Confirmed by the user, 2026-12-06: `compare.png` is usable; loading `tokens.css` via `<link>`
+> in `index.html` is accepted until the app has a JS entry (Stage 1 moves the import there).
