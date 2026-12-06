@@ -148,8 +148,8 @@ size, with the UI text in Spanish. The user approves it before implementation.
 
 Each stage becomes one issue (or more) when it's written. Tick when the issue closes.
 
-- [ ] 0001 — Risk spikes: xlsx patching reproduces `Excel Salida.xlsx`; share sheet to Google
-      Photos and Gmail works on her phone.
+- [x] 0001 — Risk spikes: xlsx patching reproduces `Excel Salida.xlsx`; photos share to
+      Google Photos keeping their names; `.xlsx` can't be shared, so mail = download + `mailto:`.
 - [ ] 0002 — UI compare tool: `pnpm check:ui` (token lint + Playwright compare of
       each screen against its approved board).
 - [ ] Load the Excel, build the product list, autosave; re-import a Finalizado.

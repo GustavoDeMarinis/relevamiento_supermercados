@@ -1,6 +1,6 @@
 # Issue 0001 — Risk spikes
 
-**Status:** open · **Type:** spike
+**Status:** closed · **Type:** spike
 **Views:** none (the share test page is a throwaway technical page, decided with the user)
 
 ## Goal
@@ -111,10 +111,10 @@ If it isn't, we need to know now, because the submit wizard (CLAUDE.md §2) depe
 - [x] Criterion 1: `pnpm typecheck` and `pnpm build` green.
 - [x] Criteria 2–4: `pnpm test` green, with the patch suite not skipped locally.
 - [x] Criterion 5: `pnpm spike:patch` writes the file.
-- [ ] 👤 Criterion 5: open `Excel Entrada - Finalizado.xlsx` in Excel and in Google Sheets — no repair warning; hidden columns, freeze panes, autofilter and the other sheets look like the input.
+- [x] 👤 Criterion 5: open `Excel Entrada - Finalizado.xlsx` in Excel and in Google Sheets — no repair warning; hidden columns, freeze panes, autofilter and the other sheets look like the input.
 - [x] 📱 Criterion 6: open the `spike.html` URL in Chrome on her phone; the page loads.
-- [ ] 📱 Criterion 7: take 2–3 photos, "Compartir fotos" → Google Photos; check they upload and, in the photo's Info, whether the file name is kept.
-- [ ] 📱 Criterion 7: in Google Photos create a test album, share it, copy the link; back in the page, "Pegar link" shows it.
+- [x] 📱 Criterion 7: take 2–3 photos, "Compartir fotos" → Google Photos; check they upload and, in the photo's Info, whether the file name is kept.
+- [x] 📱 Criterion 7: in Google Photos create a test album, share it, copy the link; back in the page, "Pegar link" shows it (confirmed in the section 8 retry).
 - [x] 📱 Criterion 7: "Elegir Excel" (any xlsx) → "Compartir Excel por mail" → Gmail; note whether it's attached, whether the text is in the body and the title in the subject — or the error shown.
 - [x] Criterion 8 (part 1): `.xlsx` can't be shared; options brought to the user, who chose "download + open Gmail" (see Results).
 
@@ -122,11 +122,11 @@ If it isn't, we need to know now, because the submit wizard (CLAUDE.md §2) depe
 - [x] Button "Descargar Excel": save the picked xlsx as `<nombre> - Finalizado.xlsx` through a Blob URL and an `<a download>` click; show the saved file name.
 - [x] Button "Abrir Gmail": open `mailto:?subject=<nombre> - Finalizado&body=Hola, adjunto el relevamiento.\n\nFotos: <link>` (URL-encoded), where `<link>` is the last pasted link or `https://example.com` if none.
 - [x] Run `pnpm typecheck` and `pnpm build`: green.
-- [ ] 👤 User: commit and push; the workflow run is green.
-- [ ] 📱 "Descargar Excel": the file appears in Descargas (Files app) with the right name.
-- [ ] 📱 "Abrir Gmail": Gmail opens a new mail with subject and body filled in; attaching the downloaded file from Descargas via the clip works.
-- [ ] 📱 Retry "Pegar link" after copying a text (e.g. the album link): the text is shown.
-- [ ] Criterion 8 (part 2): write the final results below and update CLAUDE.md §2 if anything changes.
+- [x] 👤 User: commit and push; the workflow run is green.
+- [x] 📱 "Descargar Excel": the file appears in Descargas (Files app) with the right name.
+- [x] 📱 "Abrir Gmail": Gmail opens a new mail with subject and body filled in; attaching the downloaded file from Descargas via the clip works.
+- [x] 📱 Retry "Pegar link" after copying a text (e.g. the album link): the text is shown.
+- [x] Criterion 8 (part 2): write the final results below and update CLAUDE.md §2 if anything changes.
 
 ## Results
 
@@ -136,11 +136,26 @@ Phone tests, 2026-12-06 (her phone, Chrome Android):
 |---|---|
 | Page loads from GitHub Pages | ✅ |
 | Take photo (`capture`) with made-up name `Prueba 1 ALIM CARN-POLL X3K.jpg` | ✅ name shown |
-| "Compartir fotos" | ✅ Android share sheet opens with the photo. _Pending: confirm upload to Google Photos and whether the file name is kept._ |
+| "Compartir fotos" → Google Photos | ✅ uploads, and the file name (`Prueba 1 ALIM CARN-POLL X3K.jpg`) is kept in the photo's Info |
 | "Elegir Excel" | ✅ name shown |
 | "Compartir Excel por mail" | ❌ `NotAllowedError: Permission denied`. `canShare` returned true and `share()` was called directly from the tap, so it isn't a lost user activation: Chrome Android rejects `.xlsx` (not in its share allow-list). |
-| "Pegar link" | ⚠️ returned `""` — most likely nothing was in the clipboard. To retry after copying a text. |
+| "Pegar link" | ⚠️ first try returned `""` (nothing in the clipboard). ✅ Retry after copying a text: read correctly and used in the Gmail body. |
 
 **Decision (user, 2026-12-06):** the mail step becomes "download + open Gmail": step 1 of
 the submit saves the Excel to Descargas; step 3 opens Gmail via `mailto:` with subject and
 body (album link) filled in, and she attaches the file from Descargas. Tested in section 8.
+
+Fallback tests (section 8), 2026-12-06:
+
+| Test | Result |
+|---|---|
+| "Descargar Excel" | ✅ file saved in Descargas as `<nombre> - Finalizado.xlsx` |
+| "Abrir Gmail" (`mailto:`) | ✅ Gmail opens with subject and body, including the pasted link |
+| Attach the downloaded file from Descargas in Gmail | ✅ |
+
+Generated Excel (`pnpm spike:patch`), checked by the user, 2026-12-06: opens without repair
+warnings; values (Salida's I/J/K applied to Entrada), hidden columns, autofilter and the
+other sheets are as expected.
+
+**Outcome:** both risks cleared. Patching cells reproduces the output Excel; photos go to
+Google Photos with their names; the mail step uses download + `mailto:` (CLAUDE.md §2).
