@@ -9,3 +9,6 @@ dev-dist/
 # Sample Excel files hold real client price data: never commit them (the repo will be public).
 *.xlsx
 *.xls
+
+# LibreOffice lock files
+.~lock.*

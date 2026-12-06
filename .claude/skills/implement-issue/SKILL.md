@@ -40,7 +40,7 @@ When it finishes, tell the user:
 - What was built, in two or three lines.
 - The real state of each acceptance criterion and how it was checked. If something was
   checked by code inspection rather than by running it, say so in those words.
-- The 📱 steps the user has to do on the phone.
+- The 📱 (phone) and 👤 (user-only) steps the user has to do.
 
 Then offer `/commit`. Don't commit unless the user asks.
 

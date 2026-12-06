@@ -58,8 +58,8 @@ Reading the code and concluding it looks right is not verification.
 - **Build** — `typecheck` and `build` must be green.
 - **UI** — if a headless browser is available, use it at phone size; otherwise verify by
   code inspection and **say so in those words**. Never imply you looked at a page.
-- **📱 steps** (camera, share sheet, install, airplane mode on the phone) — never tick
-  them; list them in your report for the user.
+- **📱 / 👤 steps** (phone tests; user-only actions like GitHub settings, pushing,
+  opening a file in Excel) — never do or tick them; list them in your report for the user.
 
 Kill any dev server you started (by PID). Leave no stray test files.
 
@@ -67,11 +67,11 @@ Kill any dev server you started (by PID). Leave no stray test files.
 
 Only after the criteria pass:
 
-- Every step done is `[x]`; 📱 steps stay `[ ]` until the user confirms them.
-- Header `**Status:** open` → `**Status:** closed` only if every non-📱 step is ticked and
+- Every step done is `[x]`; 📱 and 👤 steps stay `[ ]` until the user confirms them.
+- Header `**Status:** open` → `**Status:** closed` only if every non-📱/👤 step is ticked and
   all criteria that can be checked here pass. Otherwise leave it open.
 - Tick the issue's line in CLAUDE.md §7 only when the issue is closed and its 📱 steps
-  are confirmed; otherwise leave it.
+  and 👤 steps are confirmed; otherwise leave it.
 
 A half-done issue marked closed is worse than one honestly left open.
 
@@ -86,5 +86,5 @@ A half-done issue marked closed is worse than one honestly left open.
 1. **Blocking questions or failed criteria first.**
 2. What you built, one line per area.
 3. Each acceptance criterion: pass/fail and how it was verified.
-4. 📱 steps pending for the user.
+4. 📱 and 👤 steps pending for the user.
 5. Anything changed that the issue didn't anticipate. Confirm the tree is uncommitted.

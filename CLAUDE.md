@@ -138,8 +138,9 @@ size, with the UI text in Spanish. The user approves it before implementation.
   one-handed in an aisle.
 - Code comments in English, sparse.
 - Things that need her phone (camera, share sheet, install, offline on device) cannot
-  be verified here: issues list them as manual steps for the user, and they are never
-  ticked by Claude.
+  be verified here: issues mark them 📱. Other steps only the user can do (GitHub
+  settings, pushing, opening a file in Excel) are marked 👤. Claude never ticks 📱 or 👤
+  steps; the user confirms them.
 
 ---
 
@@ -147,8 +148,10 @@ size, with the UI text in Spanish. The user approves it before implementation.
 
 Each stage becomes one issue (or more) when it's written. Tick when the issue closes.
 
-- [ ] Risk spikes: xlsx patching reproduces `Excel Salida.xlsx`; share sheet to Google
+- [ ] 0001 — Risk spikes: xlsx patching reproduces `Excel Salida.xlsx`; share sheet to Google
       Photos and Gmail works on her phone.
+- [ ] 0002 — UI compare tool: `pnpm check:ui` (token lint + Playwright compare of
+      each screen against its approved board).
 - [ ] Load the Excel, build the product list, autosave; re-import a Finalizado.
 - [ ] Survey a product: price, offer, photo (take, view, retake, delete).
 - [ ] List navigation: categories, index, search, pending filter, progress.

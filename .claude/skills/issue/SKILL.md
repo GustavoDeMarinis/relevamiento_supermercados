@@ -97,6 +97,11 @@ Two to four lines: the observable end state and why now.
 ### N. Verification
 - [ ] One step per acceptance criterion, saying how it is checked (command, test, script).
 - [ ] 📱 Manual on her phone: <what to do and what should happen> (ticked by the user only).
+- [ ] 👤 Manual by the user, off the phone (GitHub settings, push, open a file in Excel).
+
+## Results
+
+(Spikes only: findings written after the tests.)
 ```
 
 ## Content rules
@@ -106,7 +111,9 @@ Two to four lines: the observable end state and why now.
   ticked `[x]`, never deleted.
 - **Verification is part of the steps**, the last section; every acceptance criterion has
   a matching step. Anything that needs the physical phone (camera, share sheet, install,
-  airplane mode) is marked 📱 and is ticked by the user, never by Claude.
+  airplane mode) is marked 📱; anything else only the user can do (GitHub settings,
+  pushing, opening a file in Excel) is marked 👤. Both are ticked by the user, never by
+  Claude.
 - **Out of scope** is never empty.
 - **Acceptance criteria** are behaviours and commands, not adjectives.
 - Respect CLAUDE.md §2 and §3: never commit sample Excel data, patch cells instead of
