@@ -167,7 +167,7 @@ Each stage becomes one issue (or more) when it's written. Tick when the issue cl
       Google Photos keeping their names; `.xlsx` can't be shared, so mail = download + `mailto:`.
 - [x] 0002 — UI compare tool: `pnpm check:ui` (token lint + Playwright compare of
       each screen against its approved board).
-- [ ] 0003 — Survey products: load the Excel, product list, price / offer / photo (take,
+- [x] 0003 — Survey products: load the Excel, product list, price / offer / photo (take,
       view, retake, delete), autosave, re-import a Finalizado. Dark theme.
 - [ ] List navigation: categories, index, search, pending filter, progress.
 - [ ] Submit wizard: Excel, guided album, Gmail.

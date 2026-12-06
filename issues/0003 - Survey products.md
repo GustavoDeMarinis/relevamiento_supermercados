@@ -153,8 +153,8 @@ prices, A and F so she can correct it.
 - [x] Criterion 4: headless Playwright script loads the fixture, edits a row, attaches a photo, reloads, and checks the values and the photo are back.
 - [x] Criterion 5: same script exercises cancel, confirm and invalid file, inspecting IndexedDB.
 - [x] Criterion 6: `pnpm check:ui` reports zero mismatches for every listed screen.
-- [ ] 👤 User: commit and push; the deploy is green.
-- [ ] 📱 Criterion 7 on her phone, at the GitHub Pages URL.
+- [x] 👤 User: commit and push; the deploy is green.
+- [x] 📱 Criterion 7 on her phone, at the GitHub Pages URL.
 
 ### 10. Review fixes (user decisions, 2026-12-06)
 Decisions:
@@ -173,3 +173,6 @@ Steps:
 - [x] `pages.mjs`: add `list:file-error` and `list:photo-error` (root: the error banner); dialog entries keep root = dialog.
 - [x] `ui:selftest` and `pnpm check:ui` green with zero mismatches on every entry, no parts skipped.
 - [x] `pnpm typecheck`, `pnpm build`, `pnpm test` green.
+
+> Phone checks confirmed by the user, 2026-12-06: load, price with decimal keyboard, offer,
+> take / view / retake / delete photo, reopen Chrome with everything kept, Android back closes the viewer.
