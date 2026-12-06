@@ -20,18 +20,25 @@ const BOX = new Set(['x', 'y', 'width', 'height'])
 const TOL = 0.5
 
 /** Runs in the page. Returns null if the screen root is missing, else the root size and every part. */
-function measure({ screen, allowBody }) {
+function measure({ screen, allowBody, rootSelector }) {
   const sel = `[data-ui-screen="${screen}"]`
   let root = document.querySelector(sel)
   if (!root && allowBody) root = document.body
   if (!root) return null
+  // A component drawn alone: measure it (as "(root)") and what is inside it, relative to it.
+  if (rootSelector) {
+    root = root.querySelector(rootSelector)
+    if (!root) return null
+  }
   const rr = root.getBoundingClientRect()
   const four = (cs, pre) => ['Top', 'Right', 'Bottom', 'Left'].map((s) => cs[`${pre}${s}`])
   const collapse = (v) => (v.every((x) => x === v[0]) ? v[0] : v.join(' '))
   const r2 = (n) => Math.round(n * 100) / 100
   const parts = {}
-  for (const el of root.querySelectorAll('[data-ui]')) {
-    const name = el.getAttribute('data-ui')
+  const els = [...root.querySelectorAll('[data-ui]')]
+  if (rootSelector) els.unshift(root)
+  for (const el of els) {
+    const name = el === root && rootSelector ? '(root)' : el.getAttribute('data-ui')
     if (!name || name in parts) continue
     const cs = getComputedStyle(el)
     const r = el.getBoundingClientRect()
@@ -58,7 +65,7 @@ function measure({ screen, allowBody }) {
   return { root: { width: r2(rr.width), height: r2(rr.height) }, parts }
 }
 
-export const measurePage = (page, screen, side) => page.evaluate(measure, { screen, allowBody: side === 'app' })
+export const measurePage = (page, screen, side, rootSelector) => page.evaluate(measure, { screen, allowBody: side === 'app', rootSelector })
 
 /** Mismatches as `{ name, prop, app, board }`. */
 export function diff(board, app) {

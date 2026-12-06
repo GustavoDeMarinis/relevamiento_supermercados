@@ -1,7 +1,7 @@
 # Issue 0003 — Survey products
 
-**Status:** open · **Type:** feature
-**Views:** https://claude.ai/artifact/BDxekrRc4VokN8tWfgsbqf (v4 Nord, approved by the user 2026-12-06; artifact version `1796534941-4e48`)
+**Status:** closed · **Type:** feature
+**Views:** https://claude.ai/artifact/BDxekrRc4VokN8tWfgsbqf (v4 Nord, approved by the user 2026-12-06; artifact version `1796534941-4e48`; fixes approved 2026-12-06, version `1796535769-4b1c`)
 
 ## Goal
 
@@ -89,69 +89,87 @@ prices, A and F so she can correct it.
 ### 1. Approval and board
 - [x] 👤 User approves the artifact (or asks for changes, which are published and re-approved first). Approved with the Nord palette, 2026-12-06.
 - [x] Copy the approved artifact HTML to `docs/design/boards/0003-survey.html`.
-- [ ] Copy its "App tokens" `:root` block verbatim into `src/ui/tokens.css`.
+- [x] Copy its "App tokens" `:root` block verbatim into `src/ui/tokens.css`.
 
 ### 2. Setup
-- [ ] Add dependencies `idb-keyval` and the fontsource package of Atkinson Hyperlegible Next (approve build scripts in `pnpm-workspace.yaml` only if pnpm asks; verify `CI=true pnpm install --frozen-lockfile`).
-- [ ] Create the app entry `src/main.tsx` and mount it from `index.html`; replace the "en construcción" placeholder.
-- [ ] Import `src/ui/tokens.css` and the font (400 and 600) from `src/main.tsx`; remove the `<link>` to `tokens.css` from `index.html`.
-- [ ] Set `<html lang="es-AR">`, `theme-color` meta to `--color-bg`'s value, and `color-scheme: dark`.
+- [x] Add dependencies `idb-keyval` and the fontsource package of Atkinson Hyperlegible Next (approve build scripts in `pnpm-workspace.yaml` only if pnpm asks; verify `CI=true pnpm install --frozen-lockfile`).
+- [x] Create the app entry `src/main.tsx` and mount it from `index.html`; replace the "en construcción" placeholder.
+- [x] Import `src/ui/tokens.css` and the font (400 and 600) from `src/main.tsx`; remove the `<link>` to `tokens.css` from `index.html`.
+- [x] Set `<html lang="es-AR">`, `theme-color` meta to `--color-bg`'s value, and `color-scheme: dark`.
 
 ### 3. Excel reader (`src/excel/reader.ts`)
-- [ ] Reuse the patcher's sheet resolution (workbook rels, shared strings) instead of duplicating it; extract shared helpers if needed.
-- [ ] Find the header row and the columns `Main Grupo`, `# Artículo`, `Artículo`, `EAN` by their trimmed text.
-- [ ] Find the store block by the `YAGUAR - TIGRE` header (same rule as the patcher).
-- [ ] Read product rows from the row after the header until the first row without `# Artículo`: `{ row, category, code, name, ean }`, name and EAN as display text (trim, non-breaking spaces → spaces).
-- [ ] Read existing values per row: price (number → string), offer (`A` → true, anything else false), photo flag (`F` → true).
-- [ ] Return `{ products, values, restoredCount }` or throw a typed error (`missing-sheet`, `missing-store`, `not-xlsx`).
-- [ ] Synthetic fixture builder for tests and `ui-compare` (`src/excel/fixture.ts`, dev only, exceljs): the board's sample products (names, EANs, prices, offers) in a `Consolidado` sheet with the same layout as the real file; options to add I/J/K values, drop the sheet or rename the store header.
-- [ ] Tests for criterion 2.
+- [x] Reuse the patcher's sheet resolution (workbook rels, shared strings) instead of duplicating it; extract shared helpers if needed.
+- [x] Find the header row and the columns `Main Grupo`, `# Artículo`, `Artículo`, `EAN` by their trimmed text.
+- [x] Find the store block by the `YAGUAR - TIGRE` header (same rule as the patcher).
+- [x] Read product rows from the row after the header until the first row without `# Artículo`: `{ row, category, code, name, ean }`, name and EAN as display text (trim, non-breaking spaces → spaces).
+- [x] Read existing values per row: price (number → string), offer (`A` → true, anything else false), photo flag (`F` → true).
+- [x] Return `{ products, values, restoredCount }` or throw a typed error (`missing-sheet`, `missing-store`, `not-xlsx`).
+- [x] Synthetic fixture builder for tests and `ui-compare` (`src/excel/fixture.ts`, dev only, exceljs): the board's sample products (names, EANs, prices, offers) in a `Consolidado` sheet with the same layout as the real file; options to add I/J/K values, drop the sheet or rename the store header.
+- [x] Tests for criterion 2.
 
 ### 4. Pure helpers (`src/survey/`)
-- [ ] `price.ts`: `normalizePrice(input)` per the Decisions; tests for criterion 3.
-- [ ] `photoName.ts`: `photoFileNames(products)` → map row → `<name>.jpg` (invalid `/ \ : * ? " < > |` → `-`, trimmed, duplicates ` (2)`, ` (3)`…); tests for criterion 3.
-- [ ] `baseName.ts`: file name without `.xlsx` and without a trailing ` - Finalizado`; tests.
+- [x] `price.ts`: `normalizePrice(input)` per the Decisions; tests for criterion 3.
+- [x] `photoName.ts`: `photoFileNames(products)` → map row → `<name>.jpg` (invalid `/ \ : * ? " < > |` → `-`, trimmed, duplicates ` (2)`, ` (3)`…); tests for criterion 3.
+- [x] `baseName.ts`: file name without `.xlsx` and without a trailing ` - Finalizado`; tests.
 
 ### 5. Storage (`src/survey/store.ts`)
-- [ ] Keys: `survey` (file name, base name, original bytes, products), `entries` (row → `{ price, offer, photo: 'none' | 'local' | 'missing' }`), `photo:<row>` (Blob).
-- [ ] `loadSurvey()`, `createSurvey(file, parsed)` (replaces everything, deletes all `photo:*`), `saveEntry(row, entry)`, `savePhoto(row, blob)`, `deletePhoto(row)`, `photoCount()`.
-- [ ] Call `navigator.storage.persist()` once when the first survey is created.
-- [ ] Every change writes immediately (no debounce timers kept alive while idle).
+- [x] Keys: `survey` (file name, base name, original bytes, products), `entries` (row → `{ price, offer, photo: 'none' | 'local' | 'missing' }`), `photo:<row>` (Blob).
+- [x] `loadSurvey()`, `createSurvey(file, parsed)` (replaces everything, deletes all `photo:*`), `saveEntry(row, entry)`, `savePhoto(row, blob)`, `deletePhoto(row)`, `photoCount()`.
+- [x] Call `navigator.storage.persist()` once when the first survey is created.
+- [x] Every change writes immediately (no debounce timers kept alive while idle).
 
 ### 6. Photo processing (`src/survey/photo.ts`)
-- [ ] `downscale(file)`: `createImageBitmap` → canvas with longest side ≤ 2000 px → JPEG 0.85 Blob; images already smaller are re-encoded without upscaling.
+- [x] `downscale(file)`: `createImageBitmap` → canvas with longest side ≤ 2000 px → JPEG 0.85 Blob; images already smaller are re-encoded without upscaling.
 
 ### 7. Screens and components (`src/app/`, CSS only with `var(--…)`, `data-ui` names as in the board)
-- [ ] Start screen: title, text, "Cargar Excel" (file input `.xlsx`), note.
-- [ ] Start loading state ("Leyendo el Excel…" with spinner) while reading.
-- [ ] Start error state with the board's message and "Elegir otro archivo".
-- [ ] App boot: if a survey is stored, open the list directly.
-- [ ] List header: base name (ellipsis), "Se guarda solo", ⋮ menu button.
-- [ ] Row: name, EAN, price field with `$`, offer toggle "A" (off / on), photo button (camera / green camera when taken).
-- [ ] Price field: normalise on input, save on every change.
-- [ ] Offer toggle: flips and saves.
-- [ ] Photo button: opens the camera; on a photo, downscale, store, and switch the button to the green camera.
-- [ ] Rows use `content-visibility: auto` so 400+ rows stay light.
-- [ ] Green camera tap opens the photo viewer: back button, image, product name, file name (`photoName`), "Volver a sacar", "Borrar foto".
-- [ ] "Volver a sacar" opens the camera and replaces the stored photo.
-- [ ] "Borrar foto" shows the confirm dialog; "Borrar" deletes the photo, sets the entry to `none`, returns to the list.
-- [ ] "F sin foto" button (re-imported F without local photo) opens the sheet: "Sacar foto" or "Quitar la F".
-- [ ] Menu sheet with "Cargar otro Excel".
-- [ ] Replace flow per the Decisions, with the dialog naming the current base name and photo count.
-- [ ] Re-import banner when `restoredCount > 0`, closable with ✕ (closed state saved).
-- [ ] History: opening the viewer, a sheet or a dialog pushes a state; Android back / `popstate` closes it.
+- [x] Start screen: title, text, "Cargar Excel" (file input `.xlsx`), note.
+- [x] Start loading state ("Leyendo el Excel…" with spinner) while reading.
+- [x] Start error state with the board's message and "Elegir otro archivo".
+- [x] App boot: if a survey is stored, open the list directly.
+- [x] List header: base name (ellipsis), "Se guarda solo", ⋮ menu button.
+- [x] Row: name, EAN, price field with `$`, offer toggle "A" (off / on), photo button (camera / green camera when taken).
+- [x] Price field: normalise on input, save on every change.
+- [x] Offer toggle: flips and saves.
+- [x] Photo button: opens the camera; on a photo, downscale, store, and switch the button to the green camera.
+- [x] Rows use `content-visibility: auto` so 400+ rows stay light.
+- [x] Green camera tap opens the photo viewer: back button, image, product name, file name (`photoName`), "Volver a sacar", "Borrar foto".
+- [x] "Volver a sacar" opens the camera and replaces the stored photo.
+- [x] "Borrar foto" shows the confirm dialog; "Borrar" deletes the photo, sets the entry to `none`, returns to the list.
+- [x] "F sin foto" button (re-imported F without local photo) opens the sheet: "Sacar foto" or "Quitar la F".
+- [x] Menu sheet with "Cargar otro Excel".
+- [x] Replace flow per the Decisions, with the dialog naming the current base name and photo count.
+- [x] Re-import banner when `restoredCount > 0`, closable with ✕ (closed state saved).
+- [x] History: opening the viewer, a sheet or a dialog pushes a state; Android back / `popstate` closes it.
 
 ### 8. Compare
-- [ ] `ui-compare`: optional `root` selector per `pages.mjs` entry, resolved inside the board frame and inside the app `body`; positions measured relative to it.
-- [ ] `ui:selftest` still green.
-- [ ] `pages.mjs`: one entry per screen in criterion 6, each with a `setup` that loads the synthetic fixture (and a generated test JPEG where a photo is needed) and opens the needed state.
-- [ ] `pnpm check:ui` green.
+- [x] `ui-compare`: optional `root` selector per `pages.mjs` entry, resolved inside the board frame and inside the app `body`; positions measured relative to it.
+- [x] `ui:selftest` still green.
+- [x] `pages.mjs`: one entry per screen in criterion 6, each with a `setup` that loads the synthetic fixture (and a generated test JPEG where a photo is needed) and opens the needed state.
+- [x] `pnpm check:ui` green.
 
 ### 9. Verification
-- [ ] Criterion 1: typecheck, build, test, check:ui green.
-- [ ] Criteria 2–3: `pnpm test` green with the sample suites not skipped.
-- [ ] Criterion 4: headless Playwright script loads the fixture, edits a row, attaches a photo, reloads, and checks the values and the photo are back.
-- [ ] Criterion 5: same script exercises cancel, confirm and invalid file, inspecting IndexedDB.
-- [ ] Criterion 6: `pnpm check:ui` reports zero mismatches for every listed screen.
+- [x] Criterion 1: typecheck, build, test, check:ui green.
+- [x] Criteria 2–3: `pnpm test` green with the sample suites not skipped.
+- [x] Criterion 4: headless Playwright script loads the fixture, edits a row, attaches a photo, reloads, and checks the values and the photo are back.
+- [x] Criterion 5: same script exercises cancel, confirm and invalid file, inspecting IndexedDB.
+- [x] Criterion 6: `pnpm check:ui` reports zero mismatches for every listed screen.
 - [ ] 👤 User: commit and push; the deploy is green.
 - [ ] 📱 Criterion 7 on her phone, at the GitHub Pages URL.
+
+### 10. Review fixes (user decisions, 2026-12-06)
+Decisions:
+- Confirmation dialogs are centred cards with 16 px side margins (`--space-4`), not edge to edge. The board was corrected.
+- Every state strip in the board now carries `data-ui` hooks on its parts; the compare must check each part of each state.
+- If processing a photo fails, show an error banner above the list: "No se pudo guardar la foto. Probá de nuevo." (board state `list:photo-error`); the product stays without photo.
+- Invalid file with a survey loaded: the banner text proposed during implementation is approved and is now a board state (`list:file-error`).
+
+Steps:
+- [x] Republish the artifact and copy the corrected board to `docs/design/boards/0003-survey.html`.
+- [x] App: confirmation dialogs centred with `--space-4` side margins (scrim padding), matching the board's `.dlg-frame` strips.
+- [x] App: catch failures in photo processing/storage and show the `list:photo-error` banner (closable with ✕); the entry stays `none`.
+- [x] App: the invalid-file banner matches the board's `list:file-error` (classes, hooks, text).
+- [x] `ui-compare`: remove the `ignoreAppOnly` option and its uses; every entry compares all its parts.
+- [x] `ui:lint`: allow `font-family: var(--…)` (still flag literal families); switch `app.css` back to `font-family` where the board uses it.
+- [x] `pages.mjs`: add `list:file-error` and `list:photo-error` (root: the error banner); dialog entries keep root = dialog.
+- [x] `ui:selftest` and `pnpm check:ui` green with zero mismatches on every entry, no parts skipped.
+- [x] `pnpm typecheck`, `pnpm build`, `pnpm test` green.

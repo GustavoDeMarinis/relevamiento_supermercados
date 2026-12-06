@@ -3,11 +3,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { OUT } from './lib.mjs'
 
-export async function shoot(browser, boardPage, appPage, screen) {
+export async function shoot(browser, boardPage, appPage, screen, root) {
   fs.mkdirSync(OUT, { recursive: true })
   const sel = `[data-ui-screen="${screen}"]`
-  const boardShot = await boardPage.locator(sel).first().screenshot({ path: path.join(OUT, 'board.png') })
-  const appRoot = (await appPage.locator(sel).count()) ? appPage.locator(sel).first() : appPage.locator('body')
+  const within = (page, base) => (root ? base.locator(root).first() : base)
+  const boardShot = await within(boardPage, boardPage.locator(sel).first()).screenshot({ path: path.join(OUT, 'board.png') })
+  const appBase = (await appPage.locator(sel).count()) ? appPage.locator(sel).first() : appPage.locator('body')
+  const appRoot = within(appPage, appBase)
   const appShot = await appRoot.screenshot({ path: path.join(OUT, 'app.png') })
 
   const ctx = await browser.newContext({ viewport: { width: 820, height: 900 }, deviceScaleFactor: 1 })

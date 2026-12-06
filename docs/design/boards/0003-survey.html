@@ -114,6 +114,9 @@ body{background:#242933;color:#eceff4;font:15px/1.5 var(--font-ui);padding:24px 
 .d-text{font-size:var(--text-md);color:var(--color-muted);margin:0}
 .d-actions{display:flex;gap:var(--space-2);margin-top:var(--space-2)}
 .d-actions .btn{flex:1}
+.dlg-frame{padding:var(--space-4)}
+.banner-error{border:1px solid var(--color-danger)}
+.banner-error svg{color:var(--color-danger)}
 
 .viewer{background:var(--color-bg)}
 .v-img{flex:1;display:grid;place-items:center;background:var(--color-surface)}
@@ -127,7 +130,7 @@ body{background:#242933;color:#eceff4;font:15px/1.5 var(--font-ui);padding:24px 
 <body>
 <div class="intro">
   <h1>0003 · Relevar productos</h1>
-  <p>Cargar el Excel, relevar precio, oferta y foto de cada producto, todo guardado solo. Tema oscuro fijo. Productos y nombres de ejemplo. Versión 4: paleta Nord, oferta solo “A”, foto sacada = cámara verde, tipografía más liviana.</p>
+  <p>Cargar el Excel, relevar precio, oferta y foto de cada producto, todo guardado solo. Tema oscuro fijo. Productos y nombres de ejemplo. Versión 5 (aprobada): paleta Nord, diálogos centrados, avisos de error, oferta solo “A”, foto sacada = cámara verde, tipografía más liviana.</p>
 </div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -202,16 +205,16 @@ body{background:#242933;color:#eceff4;font:15px/1.5 var(--font-ui);padding:24px 
     </div>
     <div class="strip">
       <p class="cap"><b>Fila · estados</b> vacía · completa (precio, oferta, foto)</p>
-      <div class="screen mini phone" data-ui-screen="row:empty"><div class="row"><div><div class="row-name">FIDEOS TIRABUZÓN PASTA BUENA PQX500G</div><div class="row-ean">7790000000079</div></div><div class="row-ctrl"><label class="price"><span class="price-sign">$</span><input class="price-input" inputmode="decimal" placeholder="Precio" aria-label="Precio"></label><button class="offer" aria-pressed="false" aria-label="Oferta">A</button><button class="photo-btn" aria-label="Sacar foto"><svg width="24" height="24"><use href="#i-cam"/></svg></button></div></div></div>
-      <div class="screen mini phone" data-ui-screen="row:full"><div class="row"><div><div class="row-name">FIDEOS TIRABUZÓN PASTA BUENA PQX500G</div><div class="row-ean">7790000000079</div></div><div class="row-ctrl"><label class="price"><span class="price-sign">$</span><input class="price-input" inputmode="decimal" value="1249.5" aria-label="Precio"></label><button class="offer offer-on" aria-pressed="true" aria-label="Oferta">A</button><button class="photo-done" aria-label="Ver foto"><svg width="24" height="24"><use href="#i-cam"/></svg></button></div></div></div>
+      <div class="screen mini phone" data-ui-screen="row:empty"><div class="row" data-ui="row"><div><div class="row-name" data-ui="row-name">FIDEOS TIRABUZÓN PASTA BUENA PQX500G</div><div class="row-ean" data-ui="row-ean">7790000000079</div></div><div class="row-ctrl"><label class="price" data-ui="price"><span class="price-sign">$</span><input class="price-input" data-ui="price-input" inputmode="decimal" placeholder="Precio" aria-label="Precio"></label><button class="offer" data-ui="offer" aria-pressed="false" aria-label="Oferta">A</button><button class="photo-btn" data-ui="photo-btn" aria-label="Sacar foto"><svg width="24" height="24"><use href="#i-cam"/></svg></button></div></div></div>
+      <div class="screen mini phone" data-ui-screen="row:full"><div class="row" data-ui="row"><div><div class="row-name" data-ui="row-name">FIDEOS TIRABUZÓN PASTA BUENA PQX500G</div><div class="row-ean" data-ui="row-ean">7790000000079</div></div><div class="row-ctrl"><label class="price" data-ui="price"><span class="price-sign">$</span><input class="price-input" data-ui="price-input" inputmode="decimal" value="1249.5" aria-label="Precio"></label><button class="offer offer-on" data-ui="offer-on" aria-pressed="true" aria-label="Oferta">A</button><button class="photo-done" data-ui="photo-done" aria-label="Ver foto"><svg width="24" height="24"><use href="#i-cam"/></svg></button></div></div></div>
       <p class="cap"><b>F sin foto</b> · vino de un Finalizado reimportado; tocarlo abre “Sacar foto” o “Quitar F”</p>
-      <div class="screen mini phone" data-ui-screen="row:f-missing"><div class="row"><div><div class="row-name">FIDEOS TIRABUZÓN PASTA BUENA PQX500G</div><div class="row-ean">7790000000079</div></div><div class="row-ctrl"><label class="price"><span class="price-sign">$</span><input class="price-input" inputmode="decimal" value="1249.5" aria-label="Precio"></label><button class="offer" aria-pressed="false" aria-label="Oferta">A</button><button class="photo-missing" data-ui="photo-missing" aria-label="F sin foto en la app">F</button></div></div></div>
+      <div class="screen mini phone" data-ui-screen="row:f-missing"><div class="row" data-ui="row"><div><div class="row-name" data-ui="row-name">FIDEOS TIRABUZÓN PASTA BUENA PQX500G</div><div class="row-ean" data-ui="row-ean">7790000000079</div></div><div class="row-ctrl"><label class="price" data-ui="price"><span class="price-sign">$</span><input class="price-input" data-ui="price-input" inputmode="decimal" value="1249.5" aria-label="Precio"></label><button class="offer" data-ui="offer" aria-pressed="false" aria-label="Oferta">A</button><button class="photo-missing" data-ui="photo-missing" aria-label="F sin foto en la app">F</button></div></div></div>
     </div>
   </div>
 
   <!-- OVERLAYS -->
   <div class="col">
-    <p class="cap"><b>Menú</b> · botón ⋮</p>
+    <p class="cap"><b>Menú</b> · botón ⋮ (los diálogos van centrados con 16 px de margen)</p>
     <div class="screen phone" data-ui-screen="list:menu">
       <div class="header"><div class="h-text"><span class="h-title">Ofertas Yaguar Diciembre</span><span class="h-sub">Se guarda solo</span></div><button class="icon-btn" aria-label="Menú"><svg width="24" height="24"><use href="#i-more"/></svg></button></div>
       <div class="list"></div>
@@ -221,7 +224,7 @@ body{background:#242933;color:#eceff4;font:15px/1.5 var(--font-ui);padding:24px 
     </div>
     <div class="strip">
       <p class="cap"><b>Confirmar reemplazo</b> · si ya hay un relevamiento</p>
-      <div class="screen mini phone" data-ui-screen="list:replace">
+      <div class="screen mini phone dlg-frame" data-ui-screen="list:replace">
         <div class="dialog" data-ui="dialog">
           <p class="d-title" data-ui="dialog-title">¿Cargar otro Excel?</p>
           <p class="d-text" data-ui="dialog-text">Se borra el relevamiento de “Ofertas Yaguar Diciembre” y sus 23 fotos. No se puede deshacer.</p>
@@ -233,12 +236,20 @@ body{background:#242933;color:#eceff4;font:15px/1.5 var(--font-ui);padding:24px 
         <div class="sheet" data-ui="sheet">
           <p class="d-text" data-ui="sheet-text">Este producto tiene F, pero la foto no está en la app.</p>
           <button class="sheet-item" data-ui="sheet-item"><svg width="24" height="24"><use href="#i-cam"/></svg>Sacar foto</button>
-          <button class="sheet-item">Quitar la F</button>
+          <button class="sheet-item" data-ui="sheet-item-2">Quitar la F</button>
         </div>
+      </div>
+      <p class="cap"><b>Archivo que no sirve</b> · con un relevamiento ya cargado; se cierra con ✕</p>
+      <div class="screen mini phone" data-ui-screen="list:file-error">
+        <div class="banner banner-error" data-ui="banner-error"><svg width="22" height="22"><use href="#i-info"/></svg><p data-ui="banner-error-text">No se pudo leer el Excel. No encontré la hoja “Consolidado” con la columna “YAGUAR - TIGRE”. ¿Es el archivo correcto? Tu relevamiento sigue como estaba.</p><button class="icon-btn" data-ui="banner-close" aria-label="Cerrar">✕</button></div>
+      </div>
+      <p class="cap"><b>Foto que no se pudo guardar</b> · el producto queda sin foto</p>
+      <div class="screen mini phone" data-ui-screen="list:photo-error">
+        <div class="banner banner-error" data-ui="banner-error"><svg width="22" height="22"><use href="#i-info"/></svg><p data-ui="banner-error-text">No se pudo guardar la foto. Probá de nuevo.</p><button class="icon-btn" data-ui="banner-close" aria-label="Cerrar">✕</button></div>
       </div>
       <p class="cap"><b>Finalizado reimportado</b> · aviso arriba de la lista, se cierra con ✕</p>
       <div class="screen mini phone" data-ui-screen="list:reimported">
-        <div class="banner" data-ui="banner"><svg width="22" height="22"><use href="#i-info"/></svg><p>Cargaste un Finalizado: recuperé precios, ofertas y F. Las fotos de antes no están en la app.</p><button class="icon-btn" data-ui="banner-close" aria-label="Cerrar">✕</button></div>
+        <div class="banner" data-ui="banner"><svg width="22" height="22"><use href="#i-info"/></svg><p data-ui="banner-text">Cargaste un Finalizado: recuperé precios, ofertas y F. Las fotos de antes no están en la app.</p><button class="icon-btn" data-ui="banner-close" aria-label="Cerrar">✕</button></div>
       </div>
     </div>
   </div>
@@ -257,11 +268,11 @@ body{background:#242933;color:#eceff4;font:15px/1.5 var(--font-ui);padding:24px 
     </div>
     <div class="strip">
       <p class="cap"><b>Confirmar borrado</b></p>
-      <div class="screen mini phone" data-ui-screen="photo:confirm-delete">
-        <div class="dialog">
-          <p class="d-title">¿Borrar la foto?</p>
-          <p class="d-text">Se quita la F de este producto.</p>
-          <div class="d-actions"><button class="btn">Cancelar</button><button class="btn btn-danger">Borrar</button></div>
+      <div class="screen mini phone dlg-frame" data-ui-screen="photo:confirm-delete">
+        <div class="dialog" data-ui="dialog">
+          <p class="d-title" data-ui="dialog-title">¿Borrar la foto?</p>
+          <p class="d-text" data-ui="dialog-text">Se quita la F de este producto.</p>
+          <div class="d-actions"><button class="btn" data-ui="dialog-cancel">Cancelar</button><button class="btn btn-danger" data-ui="dialog-confirm">Borrar</button></div>
         </div>
       </div>
     </div>

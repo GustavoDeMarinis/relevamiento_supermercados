@@ -64,7 +64,7 @@ if (PAGES.length === 0) {
       const title = `ui:compare ${p.board} ${p.screen}`
       console.log(`\n== ${title} ==`)
       try {
-        const { mismatches, errors } = await compareScreen({ board: p.board, screen: p.screen, url: origin + base + p.path, setup: p.setup, browser })
+        const { mismatches, errors } = await compareScreen({ board: p.board, screen: p.screen, url: origin + base + p.path, setup: p.setup, root: p.root, browser })
         for (const m of mismatches) console.log(formatMismatch(m))
         for (const e of errors) console.log(`app console error: ${e}`)
         summary.push(`${title}: ${mismatches.length === 0 ? 'ok' : `${mismatches.length} mismatch(es)`}`)

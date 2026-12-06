@@ -11,7 +11,38 @@
  *   --space-*   paddings, margins, gaps
  *   --size-*    fixed sizes (touch targets, icons)
  *
- * Empty skeleton: the first issue with views fills it from its approved artifact.
+ * Copied verbatim from the approved board 0003-survey.html ("App tokens" block).
  */
-:root {
+/* ===== App tokens: this block is copied verbatim to src/ui/tokens.css ===== */
+:root{
+  /* Nord (nordtheme.com/docs/colors-and-palettes) */
+  --color-bg:#2e3440;        /* nord0  polar night */
+  --color-surface:#3b4252;   /* nord1 */
+  --color-surface-2:#434c5e; /* nord2 */
+  --color-line:#3b4252;      /* nord1 */
+  --color-ink:#eceff4;       /* nord6  snow storm */
+  --color-muted:#d8dee9;     /* nord4 */
+  --color-accent:#88c0d0;    /* nord8  frost */
+  --color-accent-ink:#2e3440;/* nord0 */
+  --color-done:#a3be8c;      /* nord14 aurora green */
+  --color-danger:#bf616a;    /* nord11 aurora red */
+  --color-danger-ink:#eceff4;/* nord6 */
+  --color-scrim:#00000099;
+  --font-ui:'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --text-xs:13px;
+  --text-sm:15px;
+  --text-md:17px;
+  --text-lg:20px;
+  --text-xl:28px;
+  --radius-sm:8px;
+  --radius-md:12px;
+  --radius-lg:18px;
+  --space-1:4px;
+  --space-2:8px;
+  --space-3:12px;
+  --space-4:16px;
+  --space-5:24px;
+  --space-6:32px;
+  --size-touch:48px;
+  --size-header:64px;
 }

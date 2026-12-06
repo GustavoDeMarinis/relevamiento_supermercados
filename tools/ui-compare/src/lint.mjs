@@ -29,7 +29,7 @@ export function lintCss(text) {
     if (/\{\s*$/.test(line)) return // selector line, not a declaration
     if (/#[0-9a-fA-F]{3,8}\b/.test(line)) add('hex colour')
     if (/\b(rgba?|hsla?)\(/i.test(line)) add('rgb()/hsl() colour')
-    if (/font-family\s*:/.test(line)) add('font-family declaration')
+    if (/font-family\s*:/.test(line) && !/font-family\s*:\s*var\(--[\w-]+\)\s*;?\s*(\}|;|$)/.test(line.replace(/.*font-family\s*:/, 'font-family:'))) add('font-family declaration')
     for (const m of line.matchAll(/(?<![\w.#-])(-?\d*\.?\d+)(px|rem|em)\b/g)) {
       const v = parseFloat(m[1])
       if (v === 0 || (m[2] === 'px' && (v === 1 || v === 2))) continue

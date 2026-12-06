@@ -6,16 +6,17 @@ import { launch, openApp, openBoard } from './lib.mjs'
 import { shoot } from './shots.mjs'
 
 /** Returns `{ mismatches, errors }`; throws if a screen root is missing. */
-export async function compareScreen({ board, screen, url, setup, browser: shared }) {
+export async function compareScreen({ board, screen, url, setup, root, browser: shared }) {
   const browser = shared ?? (await launch())
   try {
     const b = await openBoard(browser, board)
     const a = await openApp(browser, url, setup)
-    const bm = await measurePage(b.page, screen, 'board')
-    if (!bm) throw new Error(`board has no [data-ui-screen="${screen}"]`)
-    const am = await measurePage(a.page, screen, 'app')
+    const bm = await measurePage(b.page, screen, 'board', root)
+    if (!bm) throw new Error(`board has no [data-ui-screen="${screen}"]${root ? ` containing ${root}` : ''}`)
+    const am = await measurePage(a.page, screen, 'app', root)
+    if (!am) throw new Error(`app has no ${root} in the screen`)
     const mismatches = diff(bm, am)
-    await shoot(browser, b.page, a.page, screen)
+    await shoot(browser, b.page, a.page, screen, root)
     await b.ctx.close()
     await a.ctx.close()
     return { mismatches, errors: a.errors }
