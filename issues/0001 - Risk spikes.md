@@ -104,20 +104,43 @@ If it isn't, we need to know now, because the submit wizard (CLAUDE.md §2) depe
 
 ### 6. Deploy
 - [x] Add `.github/workflows/deploy.yml`: on push to `main`, install with pnpm, build, publish `dist/` to GitHub Pages.
-- [ ] 👤 User: enable Settings → Pages → Source: GitHub Actions in the GitHub repo.
-- [ ] 👤 User: commit and push; the workflow run is green.
+- [x] 👤 User: enable Settings → Pages → Source: GitHub Actions in the GitHub repo.
+- [x] 👤 User: commit and push; the workflow run is green (after `722deab`, approving esbuild's build script for pnpm 12 in CI).
 
 ### 7. Verification
 - [x] Criterion 1: `pnpm typecheck` and `pnpm build` green.
 - [x] Criteria 2–4: `pnpm test` green, with the patch suite not skipped locally.
 - [x] Criterion 5: `pnpm spike:patch` writes the file.
 - [ ] 👤 Criterion 5: open `Excel Entrada - Finalizado.xlsx` in Excel and in Google Sheets — no repair warning; hidden columns, freeze panes, autofilter and the other sheets look like the input.
-- [ ] 📱 Criterion 6: open the `spike.html` URL in Chrome on her phone; the page loads.
+- [x] 📱 Criterion 6: open the `spike.html` URL in Chrome on her phone; the page loads.
 - [ ] 📱 Criterion 7: take 2–3 photos, "Compartir fotos" → Google Photos; check they upload and, in the photo's Info, whether the file name is kept.
 - [ ] 📱 Criterion 7: in Google Photos create a test album, share it, copy the link; back in the page, "Pegar link" shows it.
-- [ ] 📱 Criterion 7: "Elegir Excel" (any xlsx) → "Compartir Excel por mail" → Gmail; note whether it's attached, whether the text is in the body and the title in the subject — or the error shown.
-- [ ] Criterion 8: write the results below; if `.xlsx` can't be shared, bring the options to the user as a question.
+- [x] 📱 Criterion 7: "Elegir Excel" (any xlsx) → "Compartir Excel por mail" → Gmail; note whether it's attached, whether the text is in the body and the title in the subject — or the error shown.
+- [x] Criterion 8 (part 1): `.xlsx` can't be shared; options brought to the user, who chose "download + open Gmail" (see Results).
+
+### 8. Fallback for the mail step (added 2026-12-06, user decision)
+- [x] Button "Descargar Excel": save the picked xlsx as `<nombre> - Finalizado.xlsx` through a Blob URL and an `<a download>` click; show the saved file name.
+- [x] Button "Abrir Gmail": open `mailto:?subject=<nombre> - Finalizado&body=Hola, adjunto el relevamiento.\n\nFotos: <link>` (URL-encoded), where `<link>` is the last pasted link or `https://example.com` if none.
+- [x] Run `pnpm typecheck` and `pnpm build`: green.
+- [ ] 👤 User: commit and push; the workflow run is green.
+- [ ] 📱 "Descargar Excel": the file appears in Descargas (Files app) with the right name.
+- [ ] 📱 "Abrir Gmail": Gmail opens a new mail with subject and body filled in; attaching the downloaded file from Descargas via the clip works.
+- [ ] 📱 Retry "Pegar link" after copying a text (e.g. the album link): the text is shown.
+- [ ] Criterion 8 (part 2): write the final results below and update CLAUDE.md §2 if anything changes.
 
 ## Results
 
-_To be filled after the phone tests._
+Phone tests, 2026-12-06 (her phone, Chrome Android):
+
+| Test | Result |
+|---|---|
+| Page loads from GitHub Pages | ✅ |
+| Take photo (`capture`) with made-up name `Prueba 1 ALIM CARN-POLL X3K.jpg` | ✅ name shown |
+| "Compartir fotos" | ✅ Android share sheet opens with the photo. _Pending: confirm upload to Google Photos and whether the file name is kept._ |
+| "Elegir Excel" | ✅ name shown |
+| "Compartir Excel por mail" | ❌ `NotAllowedError: Permission denied`. `canShare` returned true and `share()` was called directly from the tap, so it isn't a lost user activation: Chrome Android rejects `.xlsx` (not in its share allow-list). |
+| "Pegar link" | ⚠️ returned `""` — most likely nothing was in the clipboard. To retry after copying a text. |
+
+**Decision (user, 2026-12-06):** the mail step becomes "download + open Gmail": step 1 of
+the submit saves the Excel to Descargas; step 3 opens Gmail via `mailto:` with subject and
+body (album link) filled in, and she attaches the file from Descargas. Tested in section 8.

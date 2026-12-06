@@ -14,6 +14,7 @@ function errText(e: unknown): string {
 function App() {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [excel, setExcel] = useState<File | null>(null);
+  const [link, setLink] = useState<string | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const say = (m: string) => setLog((l) => [m, ...l]);
 
@@ -56,9 +57,34 @@ function App() {
     }
   };
 
+  const downloadExcel = () => {
+    if (!excel) return say('Elegí un Excel primero');
+    const name = `${excel.name.replace(/\.xlsx$/i, '')} - Finalizado.xlsx`;
+    const url = URL.createObjectURL(excel);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    say(`Descargado: ${name}`);
+  };
+
+  const openGmail = () => {
+    if (!excel) return say('Elegí un Excel primero');
+    const base = excel.name.replace(/\.xlsx$/i, '');
+    const subject = `${base} - Finalizado`;
+    const body = `Hola, adjunto el relevamiento.\n\nFotos: ${link || 'https://example.com'}`;
+    say(`Abriendo Gmail con el link: ${link || 'https://example.com'}`);
+    window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
+
   const paste = async () => {
     try {
-      say(`Link pegado: ${await navigator.clipboard.readText()}`);
+      const text = await navigator.clipboard.readText();
+      setLink(text);
+      say(`Link pegado: ${text}`);
     } catch (e) {
       say(`Pegar: ${errText(e)}`);
     }
@@ -92,6 +118,8 @@ function App() {
       </label>
       <p>{excel ? `${excel.name} (${excel.type || 'sin tipo'})` : 'Ningún Excel elegido'}</p>
       <button onClick={shareExcel}>Compartir Excel por mail</button>
+      <button onClick={downloadExcel}>Descargar Excel</button>
+      <button onClick={openGmail}>Abrir Gmail</button>
 
       <h2>Link</h2>
       <button onClick={paste}>Pegar link</button>
