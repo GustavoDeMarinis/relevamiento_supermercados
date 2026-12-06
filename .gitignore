@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dev-dist/
+.vite/
+*.log
+.env
+.env.*
+
+# Sample Excel files hold real client price data: never commit them (the repo will be public).
+*.xlsx
+*.xls
