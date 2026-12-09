@@ -13,10 +13,32 @@ import { tsImport } from 'tsx/esm/api'
 const { buildFixture } = await tsImport('../../src/excel/fixture.ts', import.meta.url)
 
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-const plain = Buffer.from(await buildFixture())
-const filled = Buffer.from(await buildFixture({ withValues: true }))
 const { FIXTURE_PRODUCTS } = await tsImport('../../src/excel/fixture.ts', import.meta.url)
+// The 0003 boards draw a list without categories.
+const NO_CATEGORY = FIXTURE_PRODUCTS.map((p) => ({ ...p, category: '' }))
+const plain = Buffer.from(await buildFixture({ products: NO_CATEGORY }))
+const filled = Buffer.from(await buildFixture({ products: NO_CATEGORY, withValues: true }))
 const other = Buffer.from(await buildFixture({ products: FIXTURE_PRODUCTS.slice(0, 3) }))
+
+// The 0004 boards draw categories: 11 + 3 + 8 products (names are synthetic).
+const NAV_NAMES = [
+  'ACEITE GIRASOL SOL DORADO BTX1.5L',
+  'ACEITE OLIVA EXTRA DEL VALLE BTX500ML',
+  'ACEITE MEZCLA COCINERA BTX900ML',
+  ...Array.from({ length: 8 }, (_, i) => `VINAGRE DE ALCOHOL MODELO ${i + 1} BTX500ML`),
+  'AGUA SIN GAS MONTAÑA BTX2L',
+  'AGUA SABORIZADA POMELO FRESCA BTX1.5L',
+  'AGUA CON GAS SERRANA BTX2L',
+  ...Array.from({ length: 8 }, (_, i) => `ARROZ LARGO FINO MARCA ${i + 1} PQX1KG`),
+]
+const NAV_PRODUCTS = NAV_NAMES.map((name, i) => ({
+  category: i < 11 ? 'ACEITES COMESTIBLES' : i < 14 ? 'AGUAS' : 'ARROZ',
+  code: String(2001 + i),
+  name,
+  ean: String(7790000000017 + i * 7),
+}))
+const nav = Buffer.from(await buildFixture({ products: NAV_PRODUCTS }))
+const navPlain = Buffer.from(await buildFixture({ products: NAV_PRODUCTS.map((p) => ({ ...p, category: '' })) }))
 
 const excel = (page) => page.locator('input[type=file][accept*=xlsx]')
 const row = (n) => `.list .row:nth-child(${n})`
@@ -64,6 +86,34 @@ async function fillList(page) {
   await page.locator(`${row(5)} .offer`).click()
 }
 
+/** Rows of the 0004 fixture, found by name (they sit inside category groups). */
+const named = (page, name) => page.locator('.list .row', { hasText: name }).first()
+
+async function takePhotoOf(page, name) {
+  const buffer = await jpeg(page)
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), named(page, name).locator('.photo-btn').click()])
+  await chooser.setFiles({ name: 'foto.jpg', mimeType: 'image/jpeg', buffer })
+  await named(page, name).locator('.photo-done').waitFor()
+}
+
+/** The categorised list as drawn in the 0004 board. */
+async function fillNav(page) {
+  await load(page, nav)
+  const first = named(page, 'ACEITE GIRASOL')
+  await first.locator('.price-input').fill('5499.01')
+  await first.locator('.offer').click()
+  await takePhotoOf(page, 'ACEITE GIRASOL')
+  await named(page, 'ACEITE MEZCLA').locator('.price-input').fill('2310')
+  await named(page, 'AGUA SIN GAS').locator('.price-input').fill('987.86')
+  await takePhotoOf(page, 'AGUA SIN GAS')
+  await page.locator('.list').evaluate((el) => (el.scrollTop = 0))
+}
+
+const searchFor = async (page, text) => {
+  await page.locator('[data-ui=search-btn]').click()
+  await page.locator('[data-ui=search-input]').fill(text)
+}
+
 const showLast = (page) => page.locator(`${row(7)}`).scrollIntoViewIfNeeded()
 
 const B = '0003-survey.html'
@@ -80,7 +130,8 @@ export const PAGES = [
       await page.locator('[data-ui-screen="start:error"]').waitFor()
     },
   },
-  { board: B, screen: 'list', path: '/', setup: fillList },
+  // The header grew search and categories buttons in 0004; its board covers it (user, 2026-12-09).
+  { board: B, screen: 'list', path: '/', root: '.list', setup: fillList },
   {
     board: B,
     screen: 'list:menu',
@@ -205,3 +256,66 @@ export const PAGES = [
     },
   },
 ]
+
+const N = '0004-navigation.html'
+PAGES.push(
+  { board: N, screen: 'list', path: '/', setup: fillNav },
+  {
+    board: N,
+    screen: 'list:no-categories',
+    path: '/',
+    // Drawn in a short frame: compare its header (disabled categories button). Rows are covered by
+    // the 0003 entries; the absence of category headers by the headless check (criterion 4).
+    root: '.header',
+    setup: (page) => load(page, navPlain),
+  },
+  {
+    board: N,
+    screen: 'list:categories',
+    path: '/',
+    root: '.scrim',
+    setup: async (page) => {
+      await load(page, nav)
+      // Pin the second category, as in the board.
+      await page.locator('.list').evaluate((el) => {
+        const second = el.querySelectorAll('[data-group]')[1]
+        el.scrollTop += second.getBoundingClientRect().top - el.getBoundingClientRect().top + 100
+      })
+      await page.waitForTimeout(300)
+      await page.locator('[data-ui=cats-btn]').click()
+      await page.locator('[data-ui=cats-sheet]').waitFor()
+    },
+  },
+  {
+    board: N,
+    screen: 'search',
+    path: '/',
+    setup: async (page) => {
+      await fillNav(page)
+      await searchFor(page, 'aceite')
+      await page.locator('[data-ui=search-count]').waitFor()
+    },
+  },
+  {
+    board: N,
+    screen: 'search:idle',
+    path: '/',
+    root: '.search-bar',
+    setup: async (page) => {
+      await load(page, nav)
+      await page.locator('[data-ui=search-btn]').click()
+      await page.locator('[data-ui=search-bar]').waitFor()
+    },
+  },
+  {
+    board: N,
+    screen: 'search:empty',
+    path: '/',
+    root: '.empty',
+    setup: async (page) => {
+      await load(page, nav)
+      await searchFor(page, 'mermelada')
+      await page.locator('[data-ui=search-empty]').waitFor()
+    },
+  },
+)

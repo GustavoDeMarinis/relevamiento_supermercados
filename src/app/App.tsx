@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { readSurvey, type ParsedSurvey } from '../excel/reader';
+import { groupByCategory, isUngrouped } from '../survey/groups';
 import { photoFileNames } from '../survey/photoName';
+import { matches } from '../survey/search';
 import { downscale } from '../survey/photo';
 import {
   EMPTY_ENTRY,
@@ -24,10 +26,15 @@ const XLSX_ACCEPT = '.xlsx,application/vnd.openxmlformats-officedocument.spreads
 
 type Layer =
   | { kind: 'menu' }
+  | { kind: 'cats' }
+  | { kind: 'search' }
   | { kind: 'replace'; file: { name: string; bytes: ArrayBuffer }; parsed: ParsedSurvey; photos: number }
   | { kind: 'viewer'; row: number }
   | { kind: 'confirm-delete'; row: number }
   | { kind: 'f-missing'; row: number };
+
+const productsText = (n: number) => `${n} ${n === 1 ? 'producto' : 'productos'}`;
+const NO_CATEGORY = 'Sin categoría';
 
 const photosText = (n: number) => (n === 0 ? '' : n === 1 ? ' y su foto' : ` y sus ${n} fotos`);
 
@@ -41,6 +48,7 @@ export function App() {
   const [listError, setListError] = useState<'file' | 'photo' | null>(null);
   const [layers, setLayersState] = useState<Layer[]>([]);
   const [photoVersion, setPhotoVersion] = useState(0);
+  const [query, setQuery] = useState('');
 
   const layersRef = useRef<Layer[]>([]);
   const entriesRef = useRef<Entries>({});
@@ -48,6 +56,13 @@ export function App() {
   const pendingRow = useRef<number | null>(null);
   const excelInput = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  // The row at the top of the list when search opened, and how far from the top edge it sat.
+  const savedScroll = useRef<{ row: string; offset: number } | null>(null);
+  const wasSearching = useRef(false);
+  // Indexes of the groups touching the top edge of the list; the lowest one is the pinned category.
+  const topGroups = useRef(new Set<number>());
 
   const setLayers = (next: Layer[]) => {
     layersRef.current = next;
@@ -159,8 +174,80 @@ export function App() {
   };
 
   const names = useMemo(() => photoFileNames(loaded?.survey.products ?? []), [loaded]);
+  const searching = layers.some((l) => l.kind === 'search');
+  const allGroups = useMemo(() => groupByCategory(loaded?.survey.products ?? []), [loaded]);
+  const ungrouped = isUngrouped(allGroups);
+  const trimmed = query.trim();
+  const found = useMemo(() => {
+    const products = loaded?.survey.products ?? [];
+    return searching && trimmed !== '' ? products.filter((p) => matches(p, trimmed)) : products;
+  }, [loaded, searching, trimmed]);
+  const groups = useMemo(() => (found === loaded?.survey.products ? allGroups : groupByCategory(found)), [found, allGroups, loaded]);
+  const showHeaders = !isUngrouped(groups);
+  const showSheet = layers.some((l) => l.kind === 'cats');
+
+  // Which category is pinned: observe a thin strip at the top of the list (no scroll listeners).
+  useEffect(() => {
+    const list = listRef.current;
+    topGroups.current = new Set();
+    if (!list || !showHeaders) return;
+    const els = [...list.querySelectorAll<HTMLElement>('[data-group]')];
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const i = Number((e.target as HTMLElement).dataset.group);
+          if (e.isIntersecting) topGroups.current.add(i);
+          else topGroups.current.delete(i);
+        }
+      },
+      { root: list, rootMargin: '0px 0px -98% 0px' },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [groups, showHeaders, loaded]);
+
+  // Search open: remember the scroll and focus the field. Search closed: clear it and go back to where she was.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (searching && !wasSearching.current) {
+      savedScroll.current = null;
+      if (list) {
+        const top = list.getBoundingClientRect().top;
+        for (const el of list.querySelectorAll<HTMLElement>('[data-row]')) {
+          const r = el.getBoundingClientRect();
+          if (r.bottom > top) {
+            savedScroll.current = { row: el.dataset.row ?? '', offset: r.top - top };
+            break;
+          }
+        }
+      }
+      searchInput.current?.focus();
+    }
+    if (!searching && wasSearching.current) {
+      setQuery('');
+      const saved = savedScroll.current;
+      const restore = () => {
+        const el = saved && list?.querySelector<HTMLElement>(`[data-row="${saved.row}"]`);
+        if (list && el && saved) list.scrollTop += el.getBoundingClientRect().top - list.getBoundingClientRect().top - saved.offset;
+      };
+      // Rows skipped by content-visibility change size once drawn: correct again after the first paint.
+      restore();
+      requestAnimationFrame(() => {
+        restore();
+        requestAnimationFrame(restore);
+      });
+    }
+    wasSearching.current = searching;
+  }, [searching]);
   const top = layers[layers.length - 1];
   const viewerLayer = layers.find((l): l is Extract<Layer, { kind: 'viewer' }> => l.kind === 'viewer');
+  const currentGroup = topGroups.current.size > 0 ? Math.min(...topGroups.current) : 0;
+  const goToCategory = (i: number) => {
+    const list = listRef.current;
+    const el = list?.querySelectorAll<HTMLElement>('[data-group]')[i];
+    if (list && el) list.scrollTop += el.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    close();
+  };
   const pickExcel = () => excelInput.current?.click();
 
   const inputs = (
@@ -186,20 +273,72 @@ export function App() {
 
   return (
     <div class="app">
-      <div class="screen" data-ui-screen="list">
-        <div class="header" data-ui="header">
-          <div class="h-text">
-            <span class="h-title" data-ui="header-title">
-              {survey.baseName}
-            </span>
-            <span class="h-sub" data-ui="header-sub">
-              Se guarda solo
-            </span>
+      <div class="screen" data-ui-screen={searching ? 'search' : 'list'}>
+        {searching ? (
+          <div class="search-bar" data-ui="search-bar">
+            <button class="icon-btn" data-ui="search-back" aria-label="Volver" onClick={close}>
+              <Icon name="back" />
+            </button>
+            <label class="search-field" data-ui="search-field">
+              <Icon name="search" size={20} />
+              <input
+                ref={searchInput}
+                class="search-input"
+                data-ui="search-input"
+                placeholder="Nombre, código o EAN"
+                aria-label="Buscar"
+                value={query}
+                onInput={(e) => setQuery(e.currentTarget.value)}
+              />
+            </label>
+            {query !== '' && (
+              <button
+                class="icon-btn"
+                data-ui="search-clear"
+                aria-label="Borrar búsqueda"
+                onClick={() => {
+                  setQuery('');
+                  searchInput.current?.focus();
+                }}
+              >
+                <Icon name="close" />
+              </button>
+            )}
           </div>
-          <button class="icon-btn" data-ui="menu" aria-label="Menú" onClick={() => open({ kind: 'menu' })}>
-            <Icon name="more" />
-          </button>
-        </div>
+        ) : (
+          <div class="header" data-ui="header">
+            <div class="h-text">
+              <span class="h-title" data-ui="header-title">
+                {survey.baseName}
+              </span>
+              <span class="h-sub" data-ui="header-sub">
+                Se guarda solo
+              </span>
+            </div>
+            <div class="h-actions">
+              <button class="icon-btn" data-ui="search-btn" aria-label="Buscar" onClick={() => open({ kind: 'search' })}>
+                <Icon name="search" />
+              </button>
+              <button
+                class="icon-btn"
+                data-ui={ungrouped ? 'cats-btn-disabled' : 'cats-btn'}
+                aria-label={ungrouped ? 'Ir a categoría (sin categorías)' : 'Ir a categoría'}
+                disabled={ungrouped}
+                onClick={() => open({ kind: 'cats' })}
+              >
+                <Icon name="cats" />
+              </button>
+              <button class="icon-btn" data-ui="menu" aria-label="Menú" onClick={() => open({ kind: 'menu' })}>
+                <Icon name="more" />
+              </button>
+            </div>
+          </div>
+        )}
+        {searching && trimmed !== '' && found.length > 0 && (
+          <div class="search-count" data-ui="search-count">
+            {productsText(found.length)}
+          </div>
+        )}
         {survey.restoredCount > 0 && !bannerClosed && (
           <div class="banner" data-ui="banner">
             <Icon name="info" size={22} />
@@ -230,11 +369,69 @@ export function App() {
             </button>
           </div>
         )}
-        <div class="list" data-ui="list">
-          {survey.products.map((p) => (
-            <Row key={p.row} product={p} entry={entries[p.row] ?? EMPTY_ENTRY} {...actions} />
-          ))}
+        <div class="list" data-ui="list" ref={listRef}>
+          {searching && found.length === 0 ? (
+            <div class="empty" data-ui="search-empty">
+              <p class="empty-title" data-ui="empty-title">
+                No encontré “{trimmed}”
+              </p>
+              <p class="empty-text" data-ui="empty-text">
+                Probá con otra palabra, el código o el EAN.
+              </p>
+            </div>
+          ) : (
+            groups.map((g, i) => (
+              <div key={`${i}:${g.category}`} data-group={i}>
+                {showHeaders && (
+                  <div class="cat-header" data-ui="cat-header">
+                    <span class="cat-name" data-ui="cat-name">
+                      {g.category || NO_CATEGORY}
+                    </span>
+                    <span class="cat-count" data-ui="cat-count">
+                      {productsText(g.products.length)}
+                    </span>
+                  </div>
+                )}
+                {g.products.map((p) => (
+                  <Row key={p.row} product={p} entry={entries[p.row] ?? EMPTY_ENTRY} {...actions} />
+                ))}
+              </div>
+            ))
+          )}
         </div>
+
+        {showSheet && (
+          <div class="scrim" data-ui="scrim" onClick={(e) => e.target === e.currentTarget && close()}>
+            <div class="sheet-full" data-ui="cats-sheet">
+              <div class="sheet-head" data-ui="cats-head">
+                <p class="sheet-title" data-ui="cats-title">
+                  Ir a categoría
+                </p>
+                <button class="icon-btn" data-ui="cats-close" aria-label="Cerrar" onClick={close}>
+                  <Icon name="close" />
+                </button>
+              </div>
+              <div class="cat-list" data-ui="cat-list">
+                {allGroups.map((g, i) => {
+                  const current = i === currentGroup;
+                  return (
+                    <button
+                      key={i}
+                      class={current ? 'cat-item cat-item-current' : 'cat-item'}
+                      data-ui={current ? 'cat-item-current' : 'cat-item'}
+                      onClick={() => goToCategory(i)}
+                    >
+                      <span data-ui={current ? undefined : 'cat-item-name'}>{g.category || NO_CATEGORY}</span>
+                      <span class="cat-item-count" data-ui={current ? undefined : 'cat-item-count'}>
+                        {g.products.length}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
 
         {top?.kind === 'menu' && (
           <div class="scrim" data-ui="scrim" onClick={(e) => e.target === e.currentTarget && close()}>

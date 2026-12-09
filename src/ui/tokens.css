@@ -28,6 +28,7 @@
   --color-danger:#bf616a;    /* nord11 aurora red */
   --color-danger-ink:#eceff4;/* nord6 */
   --color-scrim:#00000099;
+  --color-disabled:#616e88;  /* Nord grey, disabled icons */
   --font-ui:'Atkinson Hyperlegible Next', system-ui, sans-serif;
   --text-xs:13px;
   --text-sm:15px;

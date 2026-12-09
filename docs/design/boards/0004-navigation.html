@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0004 Navegar la lista</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* 0004 reuses the approved 0003 board styles (Nord); new rules at the end.
+   VOICE everyday tool, calm and legible, used one-handed in a bright supermarket aisle
+   IDEA a quiet price list: calm blue for actions and offers, green when a photo is done
+   PICTURE the phone screens themselves, at true 390x844, every state beside them
+   COLOUR Nord: polar night grounds, snow storm ink, frost blue for offer/primary, aurora green for photo done, aurora red for delete
+   TYPE Atkinson Hyperlegible Next 400/600 (made for legibility), tabular figures for prices
+   LAYOUT board page: frames in a wrapping row, state strips under each screen */
+
+/* ===== App tokens: this block is copied verbatim to src/ui/tokens.css ===== */
+:root{
+  /* Nord (nordtheme.com/docs/colors-and-palettes) */
+  --color-bg:#2e3440;        /* nord0  polar night */
+  --color-surface:#3b4252;   /* nord1 */
+  --color-surface-2:#434c5e; /* nord2 */
+  --color-line:#3b4252;      /* nord1 */
+  --color-ink:#eceff4;       /* nord6  snow storm */
+  --color-disabled:#616e88;
+  --color-muted:#d8dee9;     /* nord4 */
+  --color-accent:#88c0d0;    /* nord8  frost */
+  --color-accent-ink:#2e3440;/* nord0 */
+  --color-done:#a3be8c;      /* nord14 aurora green */
+  --color-danger:#bf616a;    /* nord11 aurora red */
+  --color-danger-ink:#eceff4;/* nord6 */
+  --color-scrim:#00000099;
+  --font-ui:'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --text-xs:13px;
+  --text-sm:15px;
+  --text-md:17px;
+  --text-lg:20px;
+  --text-xl:28px;
+  --radius-sm:8px;
+  --radius-md:12px;
+  --radius-lg:18px;
+  --space-1:4px;
+  --space-2:8px;
+  --space-3:12px;
+  --space-4:16px;
+  --space-5:24px;
+  --space-6:32px;
+  --size-touch:48px;
+  --size-header:64px;
+}
+/* ===== end of app tokens ===== */
+
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+/* Board chrome (not part of the app) */
+body{background:#242933;color:#eceff4;font:15px/1.5 var(--font-ui);padding:24px max(16px,3vw) 64px}
+.intro{max-width:780px;margin:0 0 28px}
+.intro h1{font-size:34px;line-height:1.05;margin:0 0 8px;letter-spacing:-.02em}
+.intro p{margin:0;color:#d8dee9}
+.board{display:flex;flex-wrap:wrap;gap:40px 32px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:14px}
+.cap{font-size:14px;color:#d8dee9;margin:0}
+.cap b{color:#eceff4}
+.phone{outline:1px solid #4c566a;outline-offset:6px;border-radius:2px}
+.strip{display:flex;flex-direction:column;gap:14px;width:390px}
+.strip .cap{margin-top:6px}
+
+/* ===== App styles (only var(--…)) ===== */
+.screen{width:390px;height:844px;background:var(--color-bg);color:var(--color-ink);font-family:var(--font-ui);font-size:var(--text-md);line-height:1.3;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.mini{height:auto;overflow:visible}
+.start{justify-content:center;padding:0 var(--space-5);gap:var(--space-4)}
+.start-title{font-size:var(--text-xl);font-weight:600;margin:0;line-height:1.1}
+.start-text{font-size:var(--text-md);color:var(--color-muted);margin:0}
+.btn{height:var(--size-touch);border-radius:var(--radius-md);border:1px solid var(--color-line);background:var(--color-surface-2);color:var(--color-ink);font:600 var(--text-md)/1 var(--font-ui);padding:0 var(--space-4);display:flex;align-items:center;justify-content:center;gap:var(--space-2)}
+.btn-primary{background:var(--color-accent);color:var(--color-accent-ink);border-color:var(--color-accent)}
+.btn-danger{background:var(--color-danger);color:var(--color-danger-ink);border-color:var(--color-danger)}
+.btn-wide{width:100%}
+.note{font-size:var(--text-sm);color:var(--color-muted);margin:0}
+.error{background:var(--color-surface);border:1px solid var(--color-danger);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);font-size:var(--text-sm);color:var(--color-ink)}
+.error b{color:var(--color-danger);font-weight:600}
+.loading{display:flex;align-items:center;gap:var(--space-3);font-size:var(--text-md);color:var(--color-muted)}
+.spin{width:var(--space-5);height:var(--space-5);border-radius:50%;border:2px solid var(--color-line);border-top-color:var(--color-accent)}
+
+.header{height:var(--size-header);flex:none;display:flex;align-items:center;gap:var(--space-2);padding:0 var(--space-2) 0 var(--space-4);background:var(--color-surface);border-bottom:1px solid var(--color-line)}
+.h-text{flex:1;display:flex;flex-direction:column}
+.h-title{font-size:var(--text-md);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-sub{font-size:var(--text-xs);color:var(--color-muted)}
+.icon-btn{width:var(--size-touch);height:var(--size-touch);border-radius:var(--radius-md);border:0;background:transparent;color:var(--color-ink);display:grid;place-items:center}
+.list{flex:1;overflow:hidden}
+.banner{margin:var(--space-3) var(--space-4) 0;padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);background:var(--color-surface-2);font-size:var(--text-sm);display:flex;gap:var(--space-3);align-items:flex-start}
+.banner p{margin:0;flex:1}
+
+.row{padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--color-line);display:flex;flex-direction:column;gap:var(--space-2);background:var(--color-bg)}
+.row-name{font-size:var(--text-sm);font-weight:600;line-height:1.3}
+.row-ean{font-size:var(--text-xs);color:var(--color-muted);font-variant-numeric:tabular-nums}
+.row-ctrl{display:flex;gap:var(--space-2);align-items:center}
+.price{flex:1;height:var(--size-touch);display:flex;align-items:center;gap:var(--space-1);padding:0 var(--space-3);border-radius:var(--radius-md);border:1px solid var(--color-line);background:var(--color-surface-2)}
+.price-sign{color:var(--color-muted);font-size:var(--text-md)}
+.price-input{flex:1;font:600 var(--text-md)/1 var(--font-ui);color:var(--color-ink);background:transparent;border:0;padding:0;font-variant-numeric:tabular-nums;width:100%}
+.price-input::placeholder{color:var(--color-muted);font-weight:400}
+.offer{width:var(--size-touch);height:var(--size-touch);border-radius:var(--radius-md);border:1px solid var(--color-line);background:var(--color-surface-2);color:var(--color-muted);font:600 var(--text-lg)/1 var(--font-ui);display:grid;place-items:center}
+.offer-on{background:var(--color-accent);color:var(--color-accent-ink);border-color:var(--color-accent)}
+.photo-btn{width:var(--size-touch);height:var(--size-touch);border-radius:var(--radius-md);border:1px solid var(--color-line);background:var(--color-surface-2);color:var(--color-ink);display:grid;place-items:center}
+.photo-done{width:var(--size-touch);height:var(--size-touch);border-radius:var(--radius-md);border:1px solid var(--color-done);background:var(--color-surface-2);color:var(--color-done);display:grid;place-items:center}
+.photo-missing{width:var(--size-touch);height:var(--size-touch);border-radius:var(--radius-md);border:1px dashed var(--color-muted);background:var(--color-surface-2);color:var(--color-muted);display:flex;align-items:center;justify-content:center;font:600 var(--text-lg)/1 var(--font-ui)}
+
+.scrim{position:absolute;inset:0;background:var(--color-scrim);display:flex;align-items:flex-end}
+.scrim-center{align-items:center;padding:0 var(--space-4)}
+.sheet{width:100%;background:var(--color-surface);border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:var(--space-4) var(--space-4) var(--space-6);display:flex;flex-direction:column;gap:var(--space-2)}
+.sheet-item{height:var(--size-touch);display:flex;align-items:center;gap:var(--space-3);padding:0 var(--space-3);border-radius:var(--radius-md);font-size:var(--text-md);color:var(--color-ink);background:transparent;border:0;font-family:var(--font-ui);text-align:left}
+.dialog{width:100%;background:var(--color-surface);border-radius:var(--radius-lg);padding:var(--space-5) var(--space-4) var(--space-4);display:flex;flex-direction:column;gap:var(--space-3)}
+.d-title{font-size:var(--text-lg);font-weight:600;margin:0}
+.d-text{font-size:var(--text-md);color:var(--color-muted);margin:0}
+.d-actions{display:flex;gap:var(--space-2);margin-top:var(--space-2)}
+.d-actions .btn{flex:1}
+.dlg-frame{padding:var(--space-4)}
+.banner-error{border:1px solid var(--color-danger)}
+.banner-error svg{color:var(--color-danger)}
+
+.viewer{background:var(--color-bg)}
+.v-img{flex:1;display:grid;place-items:center;background:var(--color-surface)}
+.v-foot{padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3);border-top:1px solid var(--color-line)}
+.v-name{font-size:var(--text-md);font-weight:600;margin:0}
+.v-file{font-size:var(--text-xs);color:var(--color-muted);margin:0;overflow-wrap:anywhere}
+.v-actions{display:flex;gap:var(--space-2)}
+.v-actions .btn{flex:1}
+
+/* ===== 0004: navigation ===== */
+.h-actions{display:flex;flex:none}
+.icon-btn:disabled{color:var(--color-disabled)}
+.cat-header{position:sticky;top:0;z-index:1;display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-2);padding:var(--space-2) var(--space-4);background:var(--color-surface-2);border-bottom:1px solid var(--color-line)}
+.cat-name{font-size:var(--text-xs);font-weight:600;color:var(--color-accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat-count{font-size:var(--text-xs);color:var(--color-muted);flex:none}
+.search-bar{height:var(--size-header);flex:none;display:flex;align-items:center;gap:var(--space-1);padding:0 var(--space-2);background:var(--color-surface);border-bottom:1px solid var(--color-line)}
+.search-field{flex:1;height:var(--size-touch);display:flex;align-items:center;gap:var(--space-2);padding:0 var(--space-3);border-radius:var(--radius-md);border:1px solid var(--color-accent);background:var(--color-surface-2);color:var(--color-muted)}
+.search-input{flex:1;font-size:var(--text-md);font-family:var(--font-ui);color:var(--color-ink);background:transparent;border:0;padding:0;width:100%}
+.search-input::placeholder{color:var(--color-muted)}
+.search-count{font-size:var(--text-xs);color:var(--color-muted);padding:var(--space-2) var(--space-4);border-bottom:1px solid var(--color-line)}
+.empty{padding:var(--space-6) var(--space-5);display:flex;flex-direction:column;gap:var(--space-2);text-align:center}
+.empty-title{font-size:var(--text-md);font-weight:600;margin:0}
+.empty-text{font-size:var(--text-sm);color:var(--color-muted);margin:0}
+.sheet-full{position:absolute;inset:var(--space-6) 0 0 0;background:var(--color-surface);border-radius:var(--radius-lg) var(--radius-lg) 0 0;display:flex;flex-direction:column}
+.sheet-head{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-3) var(--space-2) var(--space-3) var(--space-4);border-bottom:1px solid var(--color-line)}
+.sheet-title{flex:1;font-size:var(--text-lg);font-weight:600;margin:0}
+.cat-list{flex:1;overflow:hidden}
+.cat-item{width:100%;min-height:var(--size-touch);display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:0 var(--space-4);border:0;border-bottom:1px solid var(--color-line);background:transparent;color:var(--color-ink);font-size:var(--text-sm);font-family:var(--font-ui);text-align:left}
+.cat-item-current{background:var(--color-surface-2);color:var(--color-accent)}
+.cat-item-count{font-size:var(--text-xs);color:var(--color-muted);flex:none}
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>0004 · Navegar la lista</h1>
+  <p>Categorías fijas arriba al bajar, índice “Ir a categoría” y buscador por nombre, código o EAN. Misma paleta Nord del 0003. Productos y categorías de ejemplo.</p>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-cam" viewBox="0 0 24 24"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 4.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path fill="currentColor" d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 1.5V9h5.5L13 3.5ZM8 13h8v2H8v-2Zm0 4h8v2H8v-2Z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path fill="currentColor" d="M15.4 4.6 8 12l7.4 7.4 1.4-1.4-6-6 6-6-1.4-1.4Z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-6h2v6Zm0-8h-2V7h2v2Z"/></symbol>
+    <symbol id="shelf" viewBox="0 0 120 120"><rect width="120" height="120" fill="#2d3236"/><rect x="0" y="74" width="120" height="8" fill="#4a5056"/><rect x="18" y="22" width="26" height="52" rx="3" fill="#d9a400"/><rect x="18" y="36" width="26" height="14" fill="#f4f3ee"/><rect x="50" y="30" width="22" height="44" rx="3" fill="#c94b3f"/><rect x="78" y="26" width="24" height="48" rx="3" fill="#3f7fb8"/><rect x="40" y="86" width="44" height="22" rx="2" fill="#ffd21f"/><rect x="46" y="92" width="22" height="5" fill="#141414"/><rect x="46" y="100" width="14" height="3" fill="#141414"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3Zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"/></symbol>
+    <symbol id="i-cats" viewBox="0 0 24 24"><path fill="currentColor" d="M3 5h2v2H3V5Zm4 0h14v2H7V5ZM3 11h2v2H3v-2Zm4 0h14v2H7v-2Zm-4 6h2v2H3v-2Zm4 0h14v2H7v-2Z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path fill="currentColor" d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5Z"/></symbol>
+  </defs>
+</svg>
+<div class="board">
+
+  <div class="col">
+    <p class="cap"><b>Lista</b> · el encabezado de la categoría queda fijo arriba mientras baja</p>
+    <div class="screen phone" data-ui-screen="list">
+      <div class="header" data-ui="header"><div class="h-text"><span class="h-title" data-ui="header-title">Ofertas Yaguar Diciembre</span><span class="h-sub" data-ui="header-sub">Se guarda solo</span></div><div class="h-actions"><button class="icon-btn" data-ui="search-btn" aria-label="Buscar"><svg width="24" height="24"><use href="#i-search"/></svg></button><button class="icon-btn" data-ui="cats-btn" aria-label="Ir a categoría"><svg width="24" height="24"><use href="#i-cats"/></svg></button><button class="icon-btn" data-ui="menu" aria-label="Menú"><svg width="24" height="24"><use href="#i-more"/></svg></button></div></div>
+      <div class="list" data-ui="list"><div class="cat-header" data-ui="cat-header"><span class="cat-name" data-ui="cat-name">ACEITES COMESTIBLES</span><span class="cat-count" data-ui="cat-count">11 productos</span></div><div class="row" data-ui="row"><div><div class="row-name" data-ui="row-name">ACEITE GIRASOL SOL DORADO BTX1.5L</div><div class="row-ean" data-ui="row-ean">7790000000017</div></div><div class="row-ctrl"><label class="price" data-ui="price"><span class="price-sign">$</span><input class="price-input" data-ui="price-input" inputmode="decimal" value="5499.01" aria-label="Precio"></label><button class="offer offer-on" data-ui="offer-on" aria-pressed="true" aria-label="Oferta">A</button><button class="photo-done" data-ui="photo-done" aria-label="Ver foto"><svg width="24" height="24"><use href="#i-cam"/></svg></button></div></div><div class="row" data-ui="row"><div><div class="row-name" data-ui="row-name">ACEITE OLIVA EXTRA DEL VALLE BTX500ML</div><div class="row-ean" data-ui="row-ean">7790000000086</div></div><div class="row-ctrl"><label class="price" data-ui="price"><span class="price-sign">$</span><input class="price-input" data-ui="price-input" inputmode="decimal" placeholder="Precio" aria-label="Precio"></label><button class="offer" data-ui="offer" aria-pressed="false" aria-label="Oferta">A</button><button class="photo-btn" data-ui="photo-btn" aria-label="Sacar foto"><svg width="24" height="24"><use href="#i-cam"/></svg></button></div></div><div class="row" data-ui="row"><div><div class="row-name" data-ui="row-name">ACEITE MEZCLA COCINERA BTX900ML</div><div class="row-ean" data-ui="row-ean">7790000000093</div></div><div class="row-ctrl"><label class="price" data-ui="price"><span class="price-sign">$</span><input class="price-input" data-ui="price-input" inputmode="decimal" value="2310" aria-label="Precio"></label><button class="offer" data-ui="offer" aria-pressed="false" aria-label="Oferta">A</button><button class="photo-btn" data-ui="photo-btn" aria-label="Sacar foto"><svg width="24" height="24"><use href="#i-cam"/></svg></button></div></div><div class="cat-header" data-ui="cat-header"><span class="cat-name" data-ui="cat-name">AGUAS</span><span class="cat-count" data-ui="cat-count">3 productos</span></div><div class="row" data-ui="row"><div><div class="row-name" data-ui="row-name">AGUA SIN GAS MONTAÑA BTX2L</div><div class="row-ean" data-ui="row-ean">7790000000048</div></div><div class="row-ctrl"><label class="price" data-ui="price"><span class="price-sign">$</span><input class="price-input" data-ui="price-input" inputmode="decimal" value="987.86" aria-label="Precio"></label><button class="offer" data-ui="offer" aria-pressed="false" aria-label="Oferta">A</button><button class="photo-done" data-ui="photo-done" aria-label="Ver foto"><svg width="24" height="24"><use href="#i-cam"/></svg></button></div></div><div class="row" data-ui="row"><div><div class="row-name" data-ui="row-name">AGUA SABORIZADA POMELO FRESCA BTX1.5L</div><div class="row-ean" data-ui="row-ean">7790000000109</div></div><div class="row-ctrl"><label class="price" data-ui="price"><span class="price-sign">$</span><input class="price-input" data-ui="price-input" inputmode="decimal" placeholder="Precio" aria-label="Precio"></label><button class="offer" data-ui="offer" aria-pressed="false" aria-label="Oferta">A</button><button class="photo-btn" data-ui="photo-btn" aria-label="Sacar foto"><svg width="24" height="24"><use href="#i-cam"/></svg></button></div></div></div>
+    </div>
+    <div class="strip">
+      <p class="cap"><b>Sin categorías</b> · si el Excel no trae la columna “Main Grupo”, la lista va sin encabezados y “Ir a categoría” queda deshabilitado</p>
+      <div class="screen mini phone" data-ui-screen="list:no-categories">
+        <div class="header" data-ui="header"><div class="h-text"><span class="h-title" data-ui="header-title">Ofertas Yaguar Diciembre</span><span class="h-sub" data-ui="header-sub">Se guarda solo</span></div><div class="h-actions"><button class="icon-btn" data-ui="search-btn" aria-label="Buscar"><svg width="24" height="24"><use href="#i-search"/></svg></button><button class="icon-btn" data-ui="cats-btn-disabled" disabled aria-label="Ir a categoría (sin categorías)"><svg width="24" height="24"><use href="#i-cats"/></svg></button><button class="icon-btn" data-ui="menu" aria-label="Menú"><svg width="24" height="24"><use href="#i-more"/></svg></button></div></div>
+        <div class="list"><div class="row" data-ui="row"><div><div class="row-name" data-ui="row-name">ACEITE GIRASOL SOL DORADO BTX1.5L</div><div class="row-ean" data-ui="row-ean">7790000000017</div></div><div class="row-ctrl"><label class="price" data-ui="price"><span class="price-sign">$</span><input class="price-input" data-ui="price-input" inputmode="decimal" value="5499.01" aria-label="Precio"></label><button class="offer offer-on" data-ui="offer-on" aria-pressed="true" aria-label="Oferta">A</button><button class="photo-done" data-ui="photo-done" aria-label="Ver foto"><svg width="24" height="24"><use href="#i-cam"/></svg></button></div></div><div class="row" data-ui="row"><div><div class="row-name" data-ui="row-name">AGUA SIN GAS MONTAÑA BTX2L</div><div class="row-ean" data-ui="row-ean">7790000000048</div></div><div class="row-ctrl"><label class="price" data-ui="price"><span class="price-sign">$</span><input class="price-input" data-ui="price-input" inputmode="decimal" placeholder="Precio" aria-label="Precio"></label><button class="offer" data-ui="offer" aria-pressed="false" aria-label="Oferta">A</button><button class="photo-btn" data-ui="photo-btn" aria-label="Sacar foto"><svg width="24" height="24"><use href="#i-cam"/></svg></button></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <p class="cap"><b>Ir a categoría</b> · botón ☰; la actual resaltada; tocar una salta a su encabezado</p>
+    <div class="screen phone" data-ui-screen="list:categories">
+      <div class="header"><div class="h-text"><span class="h-title">Ofertas Yaguar Diciembre</span><span class="h-sub">Se guarda solo</span></div><div class="h-actions"><button class="icon-btn" aria-label="Buscar"><svg width="24" height="24"><use href="#i-search"/></svg></button><button class="icon-btn" aria-label="Ir a categoría"><svg width="24" height="24"><use href="#i-cats"/></svg></button><button class="icon-btn" aria-label="Menú"><svg width="24" height="24"><use href="#i-more"/></svg></button></div></div>
+      <div class="list"></div>
+      <div class="scrim" data-ui="scrim">
+        <div class="sheet-full" data-ui="cats-sheet">
+          <div class="sheet-head" data-ui="cats-head"><p class="sheet-title" data-ui="cats-title">Ir a categoría</p><button class="icon-btn" data-ui="cats-close" aria-label="Cerrar"><svg width="24" height="24"><use href="#i-close"/></svg></button></div>
+          <div class="cat-list" data-ui="cat-list"><button class="cat-item" data-ui="cat-item"><span data-ui="cat-item-name">ACEITES COMESTIBLES</span><span class="cat-item-count" data-ui="cat-item-count">11</span></button><button class="cat-item cat-item-current" data-ui="cat-item-current"><span>AGUAS</span><span class="cat-item-count">3</span></button><button class="cat-item"><span>ALIMENTACION INFANTIL</span><span class="cat-item-count">3</span></button><button class="cat-item"><span>ALIMENTO PARA ANIMALES</span><span class="cat-item-count">50</span></button><button class="cat-item"><span>APERITIVOS</span><span class="cat-item-count">6</span></button><button class="cat-item"><span>ARROZ</span><span class="cat-item-count">8</span></button><button class="cat-item"><span>ARTICULOS DE FARMACIA</span><span class="cat-item-count">1</span></button><button class="cat-item"><span>ARTICULOS DE PAPEL</span><span class="cat-item-count">4</span></button><button class="cat-item"><span>AZUCAR</span><span class="cat-item-count">1</span></button><button class="cat-item"><span>BIZCOCHOS Y GALLETITAS</span><span class="cat-item-count">16</span></button><button class="cat-item"><span>CAFE</span><span class="cat-item-count">4</span></button><button class="cat-item"><span>CARAMELOS Y MASTICABLES</span><span class="cat-item-count">2</span></button><button class="cat-item"><span>CERAS Y LIMPIADORES</span><span class="cat-item-count">5</span></button><button class="cat-item"><span>CERVEZAS</span><span class="cat-item-count">5</span></button><button class="cat-item"><span>COMIDAS</span><span class="cat-item-count">10</span></button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <p class="cap"><b>Buscar</b> · nombre, código o EAN, sin importar mayúsculas ni acentos</p>
+    <div class="screen phone" data-ui-screen="search">
+      <div class="search-bar" data-ui="search-bar"><button class="icon-btn" data-ui="search-back" aria-label="Volver"><svg width="24" height="24"><use href="#i-back"/></svg></button><label class="search-field" data-ui="search-field"><svg width="20" height="20"><use href="#i-search"/></svg><input class="search-input" data-ui="search-input" value="aceite" aria-label="Buscar"></label><button class="icon-btn" data-ui="search-clear" aria-label="Borrar búsqueda"><svg width="24" height="24"><use href="#i-close"/></svg></button></div>
+      <div class="search-count" data-ui="search-count">3 productos</div>
+      <div class="list" data-ui="list"><div class="cat-header" data-ui="cat-header"><span class="cat-name" data-ui="cat-name">ACEITES COMESTIBLES</span><span class="cat-count" data-ui="cat-count">3 productos</span></div><div class="row" data-ui="row"><div><div class="row-name" data-ui="row-name">ACEITE GIRASOL SOL DORADO BTX1.5L</div><div class="row-ean" data-ui="row-ean">7790000000017</div></div><div class="row-ctrl"><label class="price" data-ui="price"><span class="price-sign">$</span><input class="price-input" data-ui="price-input" inputmode="decimal" value="5499.01" aria-label="Precio"></label><button class="offer offer-on" data-ui="offer-on" aria-pressed="true" aria-label="Oferta">A</button><button class="photo-done" data-ui="photo-done" aria-label="Ver foto"><svg width="24" height="24"><use href="#i-cam"/></svg></button></div></div><div class="row" data-ui="row"><div><div class="row-name" data-ui="row-name">ACEITE OLIVA EXTRA DEL VALLE BTX500ML</div><div class="row-ean" data-ui="row-ean">7790000000086</div></div><div class="row-ctrl"><label class="price" data-ui="price"><span class="price-sign">$</span><input class="price-input" data-ui="price-input" inputmode="decimal" placeholder="Precio" aria-label="Precio"></label><button class="offer" data-ui="offer" aria-pressed="false" aria-label="Oferta">A</button><button class="photo-btn" data-ui="photo-btn" aria-label="Sacar foto"><svg width="24" height="24"><use href="#i-cam"/></svg></button></div></div><div class="row" data-ui="row"><div><div class="row-name" data-ui="row-name">ACEITE MEZCLA COCINERA BTX900ML</div><div class="row-ean" data-ui="row-ean">7790000000093</div></div><div class="row-ctrl"><label class="price" data-ui="price"><span class="price-sign">$</span><input class="price-input" data-ui="price-input" inputmode="decimal" value="2310" aria-label="Precio"></label><button class="offer" data-ui="offer" aria-pressed="false" aria-label="Oferta">A</button><button class="photo-btn" data-ui="photo-btn" aria-label="Sacar foto"><svg width="24" height="24"><use href="#i-cam"/></svg></button></div></div></div>
+    </div>
+    <div class="strip">
+      <p class="cap"><b>Buscar recién abierto</b> · teclado arriba; debajo sigue la lista completa</p>
+      <div class="screen mini phone" data-ui-screen="search:idle"><div class="search-bar" data-ui="search-bar"><button class="icon-btn" data-ui="search-back" aria-label="Volver"><svg width="24" height="24"><use href="#i-back"/></svg></button><label class="search-field" data-ui="search-field"><svg width="20" height="20"><use href="#i-search"/></svg><input class="search-input" data-ui="search-input" placeholder="Nombre, código o EAN" aria-label="Buscar"></label></div></div>
+      <p class="cap"><b>Sin resultados</b></p>
+      <div class="screen mini phone" data-ui-screen="search:empty">
+        <div class="empty" data-ui="search-empty"><p class="empty-title" data-ui="empty-title">No encontré “mermelada”</p><p class="empty-text" data-ui="empty-text">Probá con otra palabra, el código o el EAN.</p></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

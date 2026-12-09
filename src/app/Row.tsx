@@ -26,7 +26,7 @@ function RowView({ product, entry, onPrice, onOffer, onCamera, onView, onMissing
     onPrice(row, value);
   };
   return (
-    <div class="row" data-ui="row">
+    <div class="row" data-ui="row" data-row={row}>
       <div>
         <div class="row-name" data-ui="row-name">
           {product.name}
