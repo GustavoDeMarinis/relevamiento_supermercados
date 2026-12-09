@@ -1,6 +1,6 @@
 :root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;background:var(--color-bg)}
+html,body{margin:0;background:var(--color-bg);overscroll-behavior-y:none}
 .app{position:relative;height:100dvh;overflow:hidden}
 button{cursor:pointer}
 /* ===== App styles (only var(--…)) ===== */
@@ -23,7 +23,7 @@ button{cursor:pointer}
 .h-title{font-size:var(--text-md);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .h-sub{font-size:var(--text-xs);color:var(--color-muted)}
 .icon-btn{width:var(--size-touch);height:var(--size-touch);border-radius:var(--radius-md);border:0;background:transparent;color:var(--color-ink);display:grid;place-items:center}
-.list{flex:1;overflow-y:auto}
+.list{flex:1;overflow-y:auto;overscroll-behavior-y:contain}
 .banner{margin:var(--space-3) var(--space-4) 0;padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);background:var(--color-surface-2);font-size:var(--text-sm);display:flex;gap:var(--space-3);align-items:flex-start}
 .banner p{margin:0;flex:1}
 

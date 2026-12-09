@@ -113,4 +113,5 @@ of these views.
 - [x] `list:no-categories` compares only its `.header` (disabled categories button): it is drawn in a short frame. Rows are covered by the 0003 entries, and the absence of category headers by criterion 4.
 - [x] Test for products without category among categorised ones ("Sin categoría" group).
 - [x] Typecheck, build, test (40) and `pnpm check:ui` (20 entries) green.
-
+- [x] Pulling down at the top of the list no longer reloads the page (Chrome's pull-to-refresh): `overscroll-behavior-y` is `none` on `html, body` and `contain` on `.list` (user, 2026-12-09).
+- [ ] 📱 On her phone: at the top of the list, pull down: the page does not reload.
