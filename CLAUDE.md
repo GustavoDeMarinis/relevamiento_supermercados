@@ -173,9 +173,9 @@ Each stage becomes one issue (or more) when it's written. Tick when the issue cl
       each screen against its approved board).
 - [x] 0003 — Survey products: load the Excel, product list, price / offer / photo (take,
       view, retake, delete), autosave, re-import a Finalizado. Dark theme.
-- [ ] 0005 — Excel format variations: find the sheet by its YAGUAR - TIGRE block (any
+- [x] 0005 — Excel format variations: find the sheet by its YAGUAR - TIGRE block (any
       name), read text prices with a comma. Done before 0004.
-- [ ] 0004 — List navigation: pinned category headers, "Ir a categoría" index, search
+- [x] 0004 — List navigation: pinned category headers, "Ir a categoría" index, search
       by name / code / EAN. No pending filter or progress counter.
 - [ ] Submit wizard: Excel, guided album, Gmail.
 - [ ] Offline + install + GitHub Pages deploy + full test on her phone.

@@ -104,8 +104,8 @@ of these views.
 - [x] Criteria 2–3: `pnpm test`.
 - [x] Criterion 4: headless Playwright script against the dev server; delete it afterwards.
 - [x] Criterion 5: `pnpm check:ui` zero mismatches on every entry.
-- [ ] 👤 User: commit and push; the deploy is green.
-- [ ] 📱 Criterion 6 on her phone.
+- [x] 👤 User: commit and push; the deploy is green.
+- [x] 📱 Criterion 6 on her phone.
 
 ### 8. Review fixes
 - [x] Board/app disagreements approved by the user (2026-12-09): the 0004 board got the missing `data-ui` hooks on its rows, `list` and category headers (nothing visible changed; artifact republished).
@@ -114,4 +114,4 @@ of these views.
 - [x] Test for products without category among categorised ones ("Sin categoría" group).
 - [x] Typecheck, build, test (40) and `pnpm check:ui` (20 entries) green.
 - [x] Pulling down at the top of the list no longer reloads the page (Chrome's pull-to-refresh): `overscroll-behavior-y` is `none` on `html, body` and `contain` on `.list` (user, 2026-12-09).
-- [ ] 📱 On her phone: at the top of the list, pull down: the page does not reload.
+- [x] 📱 On her phone: at the top of the list, pull down: the page does not reload.

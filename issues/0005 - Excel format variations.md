@@ -74,8 +74,8 @@ with a comma (`2992,18`). The app must load it and keep those prices. This comes
 - [x] Criterion 1: typecheck, build, test, check:ui green.
 - [x] Criteria 2–5: `pnpm test`.
 - [x] Criterion 6: `pnpm test` with the real file present locally.
-- [ ] 👤 User: commit and push; the deploy is green.
-- [ ] 📱 Criterion 7 on her phone.
+- [x] 👤 User: commit and push; the deploy is green.
+- [x] 📱 Criterion 7 on her phone.
 
 ### 6. Review fixes
 - [x] The on-screen error no longer names the sheet: «No encontré la columna “YAGUAR - TIGRE” en ninguna hoja.», in `App.tsx`, `StartScreen.tsx` and the 0003 board (change approved by the user, 2026-12-09). `pnpm check:ui` green.
