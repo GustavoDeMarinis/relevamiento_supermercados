@@ -222,7 +222,7 @@ export function App() {
             <Icon name="info" size={22} />
             <p data-ui="banner-error-text">
               {listError === 'file'
-                ? 'No se pudo leer el Excel. No encontré la hoja “Consolidado” con la columna “YAGUAR - TIGRE”. ¿Es el archivo correcto? Tu relevamiento sigue como estaba.'
+                ? 'No se pudo leer el Excel. No encontré la columna “YAGUAR - TIGRE” en ninguna hoja. ¿Es el archivo correcto? Tu relevamiento sigue como estaba.'
                 : 'No se pudo guardar la foto. Probá de nuevo.'}
             </p>
             <button class="icon-btn" data-ui="banner-close" aria-label="Cerrar" onClick={() => setListError(null)}>

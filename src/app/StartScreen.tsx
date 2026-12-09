@@ -20,7 +20,7 @@ export function StartScreen({ reading, error, onPick }: Props) {
     return (
       <div class="screen start" data-ui-screen="start:error">
         <div class="error" data-ui="load-error">
-          <b>No se pudo leer el Excel.</b> No encontré la hoja “Consolidado” con la columna “YAGUAR - TIGRE”. ¿Es el archivo correcto?
+          <b>No se pudo leer el Excel.</b> No encontré la columna “YAGUAR - TIGRE” en ninguna hoja. ¿Es el archivo correcto?
         </div>
         <button class="btn btn-primary btn-wide" data-ui="load" onClick={onPick}>
           Elegir otro archivo
