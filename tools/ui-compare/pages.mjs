@@ -134,24 +134,13 @@ export const PAGES = [
   { board: B, screen: 'list', path: '/', root: '.list', setup: fillList },
   {
     board: B,
-    screen: 'list:menu',
-    path: '/',
-    root: '.scrim',
-    setup: async (page) => {
-      await load(page, plain)
-      await page.locator('[data-ui=menu]').click()
-      await page.locator('[data-ui=sheet]').waitFor()
-    },
-  },
-  {
-    board: B,
     screen: 'list:replace',
     path: '/',
     root: '.dialog',
     setup: async (page) => {
       await fillList(page)
       await page.locator('[data-ui=menu]').click()
-      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-ui=sheet-item]').click()])
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-ui=sheet-item-2]').click()])
       await chooser.setFiles({ name: 'Otro.xlsx', mimeType: XLSX, buffer: other })
       await page.locator('.dialog').waitFor()
     },
@@ -221,7 +210,7 @@ export const PAGES = [
     setup: async (page) => {
       await load(page, plain)
       await page.locator('[data-ui=menu]').click()
-      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-ui=sheet-item]').click()])
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-ui=sheet-item-2]').click()])
       await chooser.setFiles({ name: 'x.xlsx', mimeType: XLSX, buffer: Buffer.from('no es un excel') })
       await page.locator('.banner-error').waitFor()
     },
@@ -319,3 +308,249 @@ PAGES.push(
     },
   },
 )
+
+// ===== 0006: submit wizard =====
+const S = '0006-submit.html'
+const LINK = 'https://photos.app.goo.gl/Xb7Qp2mN4kR8'
+
+/** Stubs the share sheet and the clipboard, and keeps mailto: links from navigating. */
+async function stubs(page, { shareFirstRefused = false } = {}) {
+  await page.evaluate(
+    ({ link, refuse }) => {
+      let calls = 0
+      navigator.canShare = () => true
+      navigator.share = async () => {
+        calls += 1
+        if (refuse && calls === 1) throw new DOMException('refused', 'NotAllowedError')
+      }
+      navigator.clipboard.writeText = async () => {}
+      navigator.clipboard.readText = async () => link
+      document.addEventListener('click', (e) => e.target.closest?.('a[href^="mailto:"]') && e.preventDefault(), true)
+    },
+    { link: LINK, refuse: shareFirstRefused },
+  )
+}
+
+const wizard = async (page, screen) => {
+  await page.locator('[data-ui=menu]').click()
+  await page.locator('[data-ui=sheet-item]').click()
+  await page.locator(`[data-ui-screen="${screen}"]`).waitFor()
+}
+const screenOf = (page, screen) => page.locator(`[data-ui-screen="${screen}"]`).waitFor()
+const download = async (page) => {
+  await Promise.all([page.waitForEvent('download'), page.locator('[data-ui=download]').click()])
+  await screenOf(page, 'submit:excel-done')
+}
+const next = (page) => page.locator('[data-ui=wiz-next]').click()
+
+/** Writes a photo for every product row straight into IndexedDB, then reloads (the 0004 fixture has 22 products). */
+async function seedPhotos(page, rows) {
+  await page.evaluate(async (list) => {
+    const db = await new Promise((res, rej) => {
+      const r = indexedDB.open('keyval-store')
+      r.onsuccess = () => res(r.result)
+      r.onerror = () => rej(r.error)
+    })
+    await new Promise((res, rej) => {
+      const tx = db.transaction('keyval', 'readwrite')
+      const st = tx.objectStore('keyval')
+      const g = st.get('entries')
+      g.onsuccess = () => {
+        const entries = g.result ?? {}
+        for (const row of list) {
+          entries[row] = { price: '', offer: false, photo: 'local' }
+          st.put(new Blob(['x'], { type: 'image/jpeg' }), `photo:${row}`)
+        }
+        st.put(entries, 'entries')
+      }
+      tx.oncomplete = () => res()
+      tx.onerror = () => rej(tx.error)
+    })
+    db.close()
+  }, rows)
+  await page.reload()
+  await page.locator('[data-ui-screen="list"]').waitFor()
+}
+
+async function toAlbum(page) {
+  await fillList(page)
+  await stubs(page)
+  await wizard(page, 'submit:excel')
+  await download(page)
+  await next(page)
+  await screenOf(page, 'submit:album')
+}
+async function toAlbumDone(page) {
+  await toAlbum(page)
+  await page.locator('[data-ui=copy]').click()
+  await page.locator('[data-ui=share]').click()
+  await page.locator('[data-ui=paste]').click()
+  await screenOf(page, 'submit:album-done')
+}
+async function toMail(page) {
+  await toAlbumDone(page)
+  await next(page)
+  await screenOf(page, 'submit:mail')
+}
+
+PAGES.push(
+  {
+    board: S,
+    screen: 'list:menu',
+    path: '/',
+    root: '.sheet',
+    setup: async (page) => {
+      await load(page, plain)
+      await page.locator('[data-ui=menu]').click()
+      await page.locator('[data-ui=sheet]').waitFor()
+    },
+  },
+  {
+    board: S,
+    screen: 'submit:excel',
+    path: '/',
+    setup: async (page) => {
+      await fillList(page)
+      await wizard(page, 'submit:excel')
+    },
+  },
+  {
+    board: S,
+    screen: 'submit:excel-done',
+    path: '/',
+    root: '.card',
+    setup: async (page) => {
+      await fillList(page)
+      await wizard(page, 'submit:excel')
+      await download(page)
+    },
+  },
+  {
+    board: S,
+    screen: 'submit:excel-done',
+    path: '/',
+    root: '[data-ui=download-again]',
+    setup: async (page) => {
+      await fillList(page)
+      await wizard(page, 'submit:excel')
+      await download(page)
+    },
+  },
+  {
+    board: S,
+    screen: 'submit:excel-changed',
+    path: '/',
+    root: '.banner',
+    setup: async (page) => {
+      await fillList(page)
+      await wizard(page, 'submit:excel')
+      await download(page)
+      await page.locator('[data-ui=wiz-close]').click()
+      await page.locator(`${row(2)} .price-input`).fill('1320')
+      await page.waitForTimeout(300)
+      await wizard(page, 'submit:excel-changed')
+    },
+  },
+  { board: S, screen: 'submit:album', path: '/', root: '.wiz-body', setup: toAlbum },
+  { board: S, screen: 'submit:album', path: '/', root: '.wiz-foot', setup: toAlbum },
+  {
+    board: S,
+    screen: 'submit:album-batches',
+    path: '/',
+    root: '.batch',
+    setup: async (page) => {
+      await load(page, nav)
+      await seedPhotos(page, Array.from({ length: 22 }, (_, i) => i + 3))
+      await stubs(page, { shareFirstRefused: true })
+      await wizard(page, 'submit:excel')
+      await download(page)
+      await next(page)
+      await page.locator('[data-ui=share]').click()
+      await page.locator('[data-ui=batch]').first().click()
+      await page.locator('[data-ui=batch-done]').waitFor()
+    },
+  },
+  {
+    board: S,
+    screen: 'submit:album-empty',
+    path: '/',
+    root: '[data-ui=no-photos]',
+    setup: async (page) => {
+      await load(page, plain)
+      await wizard(page, 'submit:excel')
+      await download(page)
+      await next(page)
+      await screenOf(page, 'submit:album-empty')
+    },
+  },
+  {
+    board: S,
+    screen: 'submit:album-missing',
+    path: '/',
+    root: '.banner',
+    setup: async (page) => {
+      await load(page, filled)
+      await wizard(page, 'submit:excel')
+      await download(page)
+      await next(page)
+      await screenOf(page, 'submit:album-missing')
+    },
+  },
+  { board: S, screen: 'submit:album-done', path: '/', root: '.wiz-body', setup: toAlbumDone },
+  { board: S, screen: 'submit:album-done', path: '/', root: '.wiz-foot', setup: toAlbumDone },
+  {
+    board: S,
+    screen: 'submit:album-missing-list',
+    path: '/',
+    root: '.scrim',
+    setup: async (page) => {
+      await load(page, filled)
+      await wizard(page, 'submit:excel')
+      await download(page)
+      await next(page)
+      await page.locator('[data-ui=missing-see]').click()
+      await screenOf(page, 'submit:album-missing-list')
+    },
+  },
+  { board: S, screen: 'submit:mail', path: '/', root: '.wiz-body', setup: toMail },
+  { board: S, screen: 'submit:mail', path: '/', root: '.wiz-foot', setup: toMail },
+  {
+    board: S,
+    screen: 'submit:mail-nolink',
+    path: '/',
+    root: '[data-ui=mail-card]',
+    setup: async (page) => {
+      await toAlbum(page)
+      await next(page)
+      await screenOf(page, 'submit:mail-nolink')
+    },
+  },
+  {
+    board: S,
+    screen: 'submit:sent',
+    path: '/',
+    root: '.scrim',
+    setup: async (page) => {
+      await toMail(page)
+      await page.locator('[data-ui=open-gmail]').click()
+      await page.locator('[data-ui=wiz-next]').click()
+      await screenOf(page, 'submit:sent')
+    },
+  },
+  {
+    board: S,
+    screen: 'submit:done',
+    path: '/',
+    root: '.done-wrap',
+    setup: toDone,
+  },
+  { board: S, screen: 'submit:done', path: '/', root: '.wiz-foot', setup: toDone },
+)
+
+async function toDone(page) {
+  await toMail(page)
+  await page.locator('[data-ui=open-gmail]').click()
+  await page.locator('[data-ui=wiz-next]').click()
+  await page.locator('[data-ui=dialog-confirm]').click()
+  await screenOf(page, 'submit:done')
+}

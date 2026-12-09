@@ -1,6 +1,6 @@
 # Issue 0006 — Submit wizard
 
-**Status:** open · **Type:** feature
+**Status:** closed · **Type:** feature
 **Views:** https://claude.ai/artifact/FHbyHaG8GnrUa4469kj6pJ (approved by the user, 2026-12-09)
 
 ## Goal
@@ -114,58 +114,62 @@ This is the last piece of the app's core flow. The approach was proven on her ph
 - [x] Copy the approved artifact HTML to `docs/design/boards/0006-submit.html`.
 
 ### 2. Pure helpers (`src/submit/`)
-- [ ] `edits.ts`: `buildEdits(products, original, entries)` → `Edit[]`, only changed rows (criterion 2).
-- [ ] `texts.ts`: `albumName`, `mailSubject`, `mailBody`, `mailtoUrl`, `formatDate` (dd-mm-yy).
-- [ ] `batches.ts`: `splitBatches(items, 20)`.
-- [ ] Tests for criteria 2 and 3.
+- [x] `edits.ts`: `buildEdits(products, original, entries)` → `Edit[]`, only changed rows (criterion 2).
+- [x] `texts.ts`: `albumName`, `mailSubject`, `mailBody`, `mailtoUrl`, `formatDate` (dd-mm-yy).
+- [x] `batches.ts`: `splitBatches(items, 20)`.
+- [x] Tests for criteria 2 and 3.
 
 ### 3. Wizard state
-- [ ] `src/submit/state.ts`: the IndexedDB key `submit` holds `{ step, date, downloadedRevision, copied, shared, batches, link, gmailOpened, done }`, with load and save functions.
-- [ ] Add a `revision` counter in `src/survey/store.ts`, bumped by every entry or photo save.
-- [ ] Loading a new Excel clears `submit` (already the case: `createSurvey` clears everything; check it).
+- [x] `src/submit/state.ts`: the IndexedDB key `submit` holds `{ step, date, downloadedRevision, copied, shared, batches, link, gmailOpened, done }`, with load and save functions.
+- [x] Add a `revision` counter in `src/survey/store.ts`, bumped by every entry or photo save.
+- [x] Loading a new Excel clears `submit` (already the case: `createSurvey` clears everything; check it).
 
 ### 4. Menu and wizard shell
-- [ ] Add "Enviar relevamiento" (send icon) as the first menu item.
-- [ ] Wizard layer: header with back, title and "Paso N de 3"; the step bar; body; bottom bar.
-- [ ] Opening it pushes a history state; back (arrow or Android) returns to the list.
-- [ ] On open: resume the saved step. If the revision changed since the download, go to step 1 and show the notice.
+- [x] Add "Enviar relevamiento" (send icon) as the first menu item.
+- [x] Wizard layer: header with back, title and "Paso N de 3"; the step bar; body; bottom bar.
+- [x] Opening it pushes a history state; back (arrow or Android) returns to the list.
+- [x] On open: resume the saved step. If the revision changed since the download, go to step 1 and show the notice.
 
 ### 5. Step 1, Excel
-- [ ] File card with the name and the summary counts.
-- [ ] "Descargar Excel": re-read the original values from the stored bytes, `buildEdits`, `patchWorkbook`, then download; save `downloadedRevision`.
-- [ ] Downloaded state: "Guardado en Descargas" and "Descargar de nuevo"; "Siguiente" enabled.
+- [x] File card with the name and the summary counts.
+- [x] "Descargar Excel": re-read the original values from the stored bytes, `buildEdits`, `patchWorkbook`, then download; save `downloadedRevision`.
+- [x] Downloaded state: "Guardado en Descargas" and "Descargar de nuevo"; "Siguiente" enabled.
 
 ### 6. Step 2, Fotos
-- [ ] Album name box with "Copiar" → "Copiado" (`navigator.clipboard.writeText`).
-- [ ] "Compartir N fotos": build `File`s from the stored blobs with their names; one `navigator.share`.
-- [ ] On `NotAllowedError` or `canShare` false: switch to batches of 20 and tick each one when it is shared. `AbortError` changes nothing.
-- [ ] Shared state: "N fotos compartidas" and "Compartir de nuevo".
-- [ ] No photos: the "No hay fotos para compartir" card in place of sub-steps 1 and 2.
-- [ ] F without photo: the notice with its count, and "Ver" opens the list sheet.
-- [ ] Link field and "Pegar" (`navigator.clipboard.readText`; on failure the field still works). Save the link on input.
-- [ ] Bottom button: "Seguir sin link" when the link is empty, "Siguiente" otherwise.
+- [x] Album name box with "Copiar" → "Copiado" (`navigator.clipboard.writeText`).
+- [x] "Compartir N fotos": build `File`s from the stored blobs with their names; one `navigator.share`.
+- [x] On `NotAllowedError` or `canShare` false: switch to batches of 20 and tick each one when it is shared. `AbortError` changes nothing.
+- [x] Shared state: "N fotos compartidas" and "Compartir de nuevo".
+- [x] No photos: the "No hay fotos para compartir" card in place of sub-steps 1 and 2.
+- [x] F without photo: the notice with its count, and "Ver" opens the list sheet.
+- [x] Link field and "Pegar" (`navigator.clipboard.readText`; on failure the field still works). Save the link on input.
+- [x] Bottom button: "Seguir sin link" when the link is empty, "Siguiente" otherwise.
 
 ### 7. Step 3, Mail
-- [ ] Preview card with subject and body, without the "Fotos:" line when there is no link.
-- [ ] Attach card with the file name.
-- [ ] "Abrir Gmail" navigates to the `mailto:` URL and saves `gmailOpened`.
-- [ ] "Terminar" is enabled after that. On `visibilitychange` back to visible, and on "Terminar", show "¿Ya lo enviaste?".
-- [ ] "Volver a Gmail" opens the `mailto:` again. "Sí, terminé" saves `done`.
+- [x] Preview card with subject and body, without the "Fotos:" line when there is no link.
+- [x] Attach card with the file name.
+- [x] "Abrir Gmail" navigates to the `mailto:` URL and saves `gmailOpened`.
+- [x] "Terminar" is enabled after that. On `visibilitychange` back to visible, and on "Terminar", show "¿Ya lo enviaste?".
+- [x] "Volver a Gmail" opens the `mailto:` again. "Sí, terminé" saves `done`.
 
 ### 8. Done
-- [ ] "¡Listo!" screen; opening the wizard again shows it.
-- [ ] "Volver a la lista" closes the wizard. "Enviar de nuevo" resets to step 1, keeping the link and the date.
+- [x] "¡Listo!" screen; opening the wizard again shows it.
+- [x] "Volver a la lista" closes the wizard. "Enviar de nuevo" resets to step 1, keeping the link and the date.
 
 ### 9. Compare
-- [ ] Add every screen and state of the 0006 board to `tools/ui-compare/pages.mjs`, with setups and stubs, and use a root for the short frames.
-- [ ] Remove the 0003 `list:menu` entry (replaced by 0006 `list:menu`).
-- [ ] `pnpm check:ui` green, with the 0003 and 0004 entries included.
+- [x] Add every screen and state of the 0006 board to `tools/ui-compare/pages.mjs`, with setups and stubs, and use a root for the short frames.
+- [x] Remove the 0003 `list:menu` entry (replaced by 0006 `list:menu`).
+- [x] `pnpm check:ui` green, with the 0003 and 0004 entries included.
 
 ### 10. Verification
-- [ ] Criterion 1: typecheck, build, test, check:ui green.
-- [ ] Criteria 2–3: `pnpm test`.
-- [ ] Criterion 4: headless Playwright script against the dev server; delete it afterwards.
-- [ ] Criterion 5: `pnpm check:ui` with zero mismatches.
+- [x] Criterion 1: typecheck, build, test, check:ui green.
+- [x] Criteria 2–3: `pnpm test`.
+- [x] Criterion 4: headless Playwright script against the dev server; delete it afterwards.
+- [x] Criterion 5: `pnpm check:ui` with zero mismatches.
 - [ ] 👤 User: commit and push; the deploy is green.
 - [ ] 📱 Criterion 6 on her phone.
 - [ ] 👤 Criterion 7: open the received Excel in Excel.
+
+### 11. Review fixes
+- [x] The sticky category header (0004, `z-index:1`) painted above the menu, the photo viewer and the dialogs, and swallowed taps in its strip. `.list` now has `isolation:isolate`, so its z-index stays inside the list. Checked with a headless probe: the header is on top in the list and covered by the menu scrim and by the viewer (2026-12-09).
+- [x] Error banner on step 1 that the board doesn't draw: «No se pudo preparar el Excel. Probá de nuevo.» (existing error-banner style), approved by the user (2026-12-09).

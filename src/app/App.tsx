@@ -19,6 +19,7 @@ import {
 } from '../survey/store';
 import { Icon } from './icons';
 import { Row } from './Row';
+import { Submit } from './Submit';
 import { StartScreen } from './StartScreen';
 import { Viewer } from './Viewer';
 
@@ -31,7 +32,10 @@ type Layer =
   | { kind: 'replace'; file: { name: string; bytes: ArrayBuffer }; parsed: ParsedSurvey; photos: number }
   | { kind: 'viewer'; row: number }
   | { kind: 'confirm-delete'; row: number }
-  | { kind: 'f-missing'; row: number };
+  | { kind: 'f-missing'; row: number }
+  | { kind: 'submit' }
+  | { kind: 'submit-missing' }
+  | { kind: 'submit-sent' };
 
 const productsText = (n: number) => `${n} ${n === 1 ? 'producto' : 'productos'}`;
 const NO_CATEGORY = 'Sin categoría';
@@ -91,6 +95,12 @@ export function App() {
   const open = (layer: Layer) => {
     const next = [...layersRef.current, layer];
     history.pushState({ depth: next.length }, '');
+    setLayers(next);
+  };
+  // Swaps the top layer for another one, without adding a history entry.
+  const replaceTop = (layer: Layer) => {
+    const next = [...layersRef.current.slice(0, -1), layer];
+    history.replaceState({ depth: next.length }, '');
     setLayers(next);
   };
   const close = () => {
@@ -247,6 +257,19 @@ export function App() {
     const el = list?.querySelectorAll<HTMLElement>('[data-group]')[i];
     if (list && el) list.scrollTop += el.getBoundingClientRect().top - list.getBoundingClientRect().top;
     close();
+  };
+  const closeSubmit = () => {
+    const at = layersRef.current.findIndex((l) => l.kind === 'submit');
+    if (at >= 0) history.go(at - layersRef.current.length);
+  };
+  // Stable identity: the wizard listens to visibility changes with it.
+  const openSubmitOverlay = useCallback((kind: 'missing' | 'sent') => {
+    if (layersRef.current.some((l) => l.kind === 'submit-missing' || l.kind === 'submit-sent')) return;
+    open({ kind: kind === 'missing' ? 'submit-missing' : 'submit-sent' });
+  }, []);
+  const closeOverlay = () => {
+    const t = layersRef.current[layersRef.current.length - 1];
+    if (t?.kind === 'submit-missing' || t?.kind === 'submit-sent') close();
   };
   const pickExcel = () => excelInput.current?.click();
 
@@ -436,9 +459,13 @@ export function App() {
         {top?.kind === 'menu' && (
           <div class="scrim" data-ui="scrim" onClick={(e) => e.target === e.currentTarget && close()}>
             <div class="sheet" data-ui="sheet">
+              <button class="sheet-item" data-ui="sheet-item" onClick={() => replaceTop({ kind: 'submit' })}>
+                <Icon name="send" />
+                Enviar relevamiento
+              </button>
               <button
                 class="sheet-item"
-                data-ui="sheet-item"
+                data-ui="sheet-item-2"
                 onClick={() => {
                   close();
                   pickExcel();
@@ -539,6 +566,17 @@ export function App() {
             </div>
           )}
         </Viewer>
+      )}
+      {layers.some((l) => l.kind === 'submit') && (
+        <Submit
+          survey={survey}
+          entries={entries}
+          names={names}
+          overlay={top?.kind === 'submit-missing' ? 'missing' : top?.kind === 'submit-sent' ? 'sent' : null}
+          onClose={closeSubmit}
+          onOpenOverlay={openSubmitOverlay}
+          onCloseOverlay={closeOverlay}
+        />
       )}
       {inputs}
     </div>

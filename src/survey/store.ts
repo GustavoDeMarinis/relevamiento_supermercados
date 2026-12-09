@@ -66,12 +66,23 @@ export async function createSurvey(file: { name: string; bytes: ArrayBuffer }, p
   return { survey, entries, bannerClosed: false };
 }
 
+/** Counts every save of an entry or a photo, so the submit can tell if anything changed after a download. */
+async function bumpRevision(): Promise<void> {
+  await update<number>('revision', (n) => (n ?? 0) + 1);
+}
+
+export async function loadRevision(): Promise<number> {
+  return (await get<number>('revision')) ?? 0;
+}
+
 export async function saveEntry(row: number, entry: Entry): Promise<void> {
   await update<Entries>('entries', (cur) => ({ ...(cur ?? {}), [row]: entry }));
+  await bumpRevision();
 }
 
 export async function savePhoto(row: number, blob: Blob): Promise<void> {
   await set(photoKey(row), blob);
+  await bumpRevision();
 }
 
 export async function loadPhoto(row: number): Promise<Blob | undefined> {
@@ -80,6 +91,7 @@ export async function loadPhoto(row: number): Promise<Blob | undefined> {
 
 export async function deletePhoto(row: number): Promise<void> {
   await del(photoKey(row));
+  await bumpRevision();
 }
 
 export async function photoCount(): Promise<number> {

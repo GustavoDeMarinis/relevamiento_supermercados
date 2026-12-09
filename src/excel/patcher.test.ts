@@ -111,6 +111,17 @@ describe('patchWorkbook on a minimal workbook', () => {
   });
 });
 
+describe('patchWorkbook with partial edits', () => {
+  it('leaves untouched the cells whose field is undefined', async () => {
+    const input = await buildFixture({ withValues: true, products: [{ category: 'A', code: '1', name: 'X', ean: '2', priceText: '2992,18', offer: true, photo: true }] });
+    const out = await patchWorkbook(input.slice().buffer, [{ row: 3, photo: false }]);
+    const ws = (await loadWorkbook(out)).getWorksheet('Consolidado')!;
+    expect(ws.getCell('I3').value).toBe('2992,18');
+    expect(ws.getCell('J3').value).toBe('A');
+    expect(ws.getCell('K3').value ?? null).toBeNull();
+  });
+});
+
 describe('patchWorkbook on a renamed survey sheet', () => {
   it('writes to the sheet that has the store block, not the first sheet', async () => {
     const input = await buildFixture({ sheetName: 'MM DIC 02', decoyFirst: true });

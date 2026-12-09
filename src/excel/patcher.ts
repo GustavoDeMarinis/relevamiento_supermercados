@@ -7,9 +7,12 @@ export { STORE_HEADER } from './shared';
 export interface Edit {
   /** 1-based sheet row. */
   row: number;
-  price: number | null;
-  offer: boolean;
-  photo: boolean;
+  /** A number writes it, null empties the cell, undefined leaves the cell as it is. */
+  price?: number | null;
+  /** true writes `A`, false empties the cell, undefined leaves the cell as it is. */
+  offer?: boolean;
+  /** true writes `F`, false empties the cell, undefined leaves the cell as it is. */
+  photo?: boolean;
 }
 
 interface CellSpec {
@@ -57,21 +60,17 @@ function patchSheet(sheet: string, firstCol: number, edits: Edit[]): string {
   let xml = sheet;
   for (const row of [...byRow.keys()].sort((a, b) => a - b)) {
     const e = byRow.get(row)!;
-    const specs: CellSpec[] = [
-      {
-        col: firstCol,
-        value: e.price === null ? null : { inner: `<v>${String(e.price)}</v>` },
-      },
-      {
-        col: firstCol + 1,
-        value: e.offer ? { t: 'inlineStr', inner: '<is><t>A</t></is>' } : null,
-      },
-      {
-        col: firstCol + 2,
-        value: e.photo ? { t: 'inlineStr', inner: '<is><t>F</t></is>' } : null,
-      },
-    ];
-    if (e.price !== null && !Number.isFinite(e.price)) throw new Error(`Precio inválido en la fila ${row}`);
+    const specs: CellSpec[] = [];
+    if (e.price !== undefined) {
+      specs.push({ col: firstCol, value: e.price === null ? null : { inner: `<v>${String(e.price)}</v>` } });
+    }
+    if (e.offer !== undefined) {
+      specs.push({ col: firstCol + 1, value: e.offer ? { t: 'inlineStr', inner: '<is><t>A</t></is>' } : null });
+    }
+    if (e.photo !== undefined) {
+      specs.push({ col: firstCol + 2, value: e.photo ? { t: 'inlineStr', inner: '<is><t>F</t></is>' } : null });
+    }
+    if (typeof e.price === 'number' && !Number.isFinite(e.price)) throw new Error(`Precio inválido en la fila ${row}`);
     const rowRe = new RegExp(`<row r="${row}"(?=[\\s/>])([^>]*?)(/>|>([\\s\\S]*?)</row>)`);
     const m = rowRe.exec(xml);
     if (m) {
