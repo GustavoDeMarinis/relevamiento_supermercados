@@ -7,6 +7,8 @@ export interface FixtureProduct {
   name: string;
   ean: string;
   price?: number;
+  /** Price typed as text (e.g. `2992,18`); wins over `price` in the file. */
+  priceText?: string;
   offer?: boolean;
   photo?: boolean;
 }
@@ -17,6 +19,10 @@ export interface FixtureOptions {
   withValues?: boolean;
   /** Leave the `Consolidado` sheet out. */
   dropSheet?: boolean;
+  /** Name of the survey sheet (default `Consolidado`). */
+  sheetName?: string;
+  /** Put a sheet without the store block before the survey sheet. */
+  decoyFirst?: boolean;
   /** Text of the store header in row 1. */
   storeHeader?: string;
   /** First column (1-based) of the store block. */
@@ -40,9 +46,10 @@ export async function buildFixture(options: FixtureOptions = {}): Promise<Uint8A
   const products = options.products ?? FIXTURE_PRODUCTS;
   const first = options.storeColumn ?? 9;
   const wb = new ExcelJS.Workbook();
+  if (options.decoyFirst) wb.addWorksheet('Otra').getCell('A1').value = 'sin bloque';
   wb.addWorksheet('MM').getCell('A1').value = 'otra hoja';
   if (!options.dropSheet) {
-    const ws = wb.addWorksheet('Consolidado');
+    const ws = wb.addWorksheet(options.sheetName ?? 'Consolidado');
     ws.getCell(1, 6).value = 'OTRA TIENDA';
     ws.getCell(1, first).value = options.storeHeader ?? 'YAGUAR - TIGRE';
     ws.mergeCells(1, first, 1, first + 2);
@@ -56,7 +63,8 @@ export async function buildFixture(options: FixtureOptions = {}): Promise<Uint8A
       ws.getCell(r, 4).value = p.name;
       ws.getCell(r, 5).value = Number(p.ean);
       if (options.withValues) {
-        if (p.price !== undefined) ws.getCell(r, first).value = p.price;
+        if (p.priceText !== undefined) ws.getCell(r, first).value = p.priceText;
+        else if (p.price !== undefined) ws.getCell(r, first).value = p.price;
         if (p.offer) ws.getCell(r, first + 1).value = 'A';
         if (p.photo) ws.getCell(r, first + 2).value = 'F';
       }

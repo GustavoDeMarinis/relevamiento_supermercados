@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import JSZip from 'jszip';
 import { patchWorkbook, type Edit } from './patcher';
+import { buildFixture } from './fixture';
+import { readSurvey } from './reader';
 import { ENTRADA, SALIDA, editsFromSalida, loadWorkbook, readBuffer, samplesPresent } from './samples';
 
 const SHEET1 = 'xl/worksheets/sheet1.xml';
@@ -106,5 +108,22 @@ describe('patchWorkbook on a minimal workbook', () => {
     zip.file('xl/sharedStrings.xml', '<sst><si><t>Tienda</t></si><si><t>OTRA</t></si></sst>');
     const bad = await zip.generateAsync({ type: 'arraybuffer' });
     await expect(patchWorkbook(bad, [])).rejects.toThrow(/YAGUAR - TIGRE/);
+  });
+});
+
+describe('patchWorkbook on a renamed survey sheet', () => {
+  it('writes to the sheet that has the store block, not the first sheet', async () => {
+    const input = await buildFixture({ sheetName: 'MM DIC 02', decoyFirst: true });
+    const out = await patchWorkbook(input.slice().buffer, [{ row: 3, price: 10.5, offer: true, photo: true }]);
+    const a = await JSZip.loadAsync(input);
+    const b = await JSZip.loadAsync(out);
+    const changed: string[] = [];
+    for (const name of Object.keys(a.files)) {
+      if (a.files[name]!.dir) continue;
+      if ((await a.file(name)!.async('string')) !== (await b.file(name)!.async('string'))) changed.push(name);
+    }
+    expect(changed).toHaveLength(1);
+    const back = await readSurvey(out);
+    expect(back.values.get(3)).toEqual({ price: '10.5', offer: true, photo: true });
   });
 });

@@ -1,7 +1,7 @@
 import JSZip from 'jszip';
-import { attr, columnToIndex, findSheetPath, findStoreColumn, indexToColumn, readSharedStrings, readText } from './shared';
+import { attr, columnToIndex, findSurveySheet, indexToColumn } from './shared';
 
-export { SHEET_NAME, STORE_HEADER } from './shared';
+export { STORE_HEADER } from './shared';
 
 /** What the app writes for one product row of the surveyed store. */
 export interface Edit {
@@ -108,14 +108,11 @@ function patchSheet(sheet: string, firstCol: number, edits: Edit[]): string {
 
 /**
  * Writes price / offer / photo for the given rows into the surveyed store's block of
- * `Consolidado`, replacing only that sheet's XML inside the zip.
+ * the survey sheet, replacing only that sheet's XML inside the zip.
  */
 export async function patchWorkbook(input: ArrayBuffer, edits: Edit[]): Promise<Uint8Array> {
   const zip = await JSZip.loadAsync(input);
-  const sheetPath = await findSheetPath(zip);
-  const sheet = await readText(zip, sheetPath);
-  const strings = await readSharedStrings(zip);
-  const firstCol = findStoreColumn(sheet, strings);
+  const { path: sheetPath, xml: sheet, storeCol: firstCol } = await findSurveySheet(zip);
   zip.file(sheetPath, patchSheet(sheet, firstCol, edits), { createFolders: false });
   return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
 }

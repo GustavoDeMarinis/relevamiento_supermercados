@@ -1,11 +1,8 @@
 import JSZip from 'jszip';
 import {
   ExcelError,
-  findSheetPath,
-  findStoreColumn,
+  findSurveySheet,
   parseRowCells,
-  readSharedStrings,
-  readText,
   type Cell,
 } from './shared';
 
@@ -78,6 +75,18 @@ function findHeader(rows: Map<number, Map<number, Cell>>): Header | null {
   return null;
 }
 
+/** A numeric cell, or a text cell holding a plain number with a comma or dot decimal. */
+function readPrice(cell: Cell | undefined): string {
+  if (!cell) return '';
+  let raw = cell.value;
+  if (cell.kind === 'text') {
+    raw = raw.trim();
+    if (!/^\d+([.,]\d+)?$/.test(raw)) return '';
+    raw = raw.replace(',', '.');
+  }
+  return Number.isFinite(Number(raw)) ? String(Number(raw)) : '';
+}
+
 /** Reads the products and any existing values of the surveyed store from an xlsx file. */
 export async function readSurvey(input: ArrayBuffer | Uint8Array): Promise<ParsedSurvey> {
   let zip: JSZip;
@@ -87,10 +96,7 @@ export async function readSurvey(input: ArrayBuffer | Uint8Array): Promise<Parse
     throw new ExcelError('not-xlsx', 'El archivo no es un .xlsx');
   }
   if (!zip.file('xl/workbook.xml')) throw new ExcelError('not-xlsx', 'El archivo no es un .xlsx');
-  const sheetPath = await findSheetPath(zip);
-  const sheet = await readText(zip, sheetPath);
-  const strings = await readSharedStrings(zip);
-  const priceCol = findStoreColumn(sheet, strings);
+  const { xml: sheet, strings, storeCol: priceCol } = await findSurveySheet(zip);
   const rows = indexRows(sheet, strings);
   const header = findHeader(rows);
   if (!header) throw new ExcelError('missing-sheet', 'No se encontró la fila de encabezados');
@@ -112,7 +118,7 @@ export async function readSurvey(input: ArrayBuffer | Uint8Array): Promise<Parse
     const offer = cells.get(priceCol + 1);
     const photo = cells.get(priceCol + 2);
     const value: RestoredValue = {
-      price: price?.kind === 'number' && Number.isFinite(Number(price.value)) ? String(Number(price.value)) : '',
+      price: readPrice(price),
       offer: offer?.kind === 'text' && offer.value.trim() === 'A',
       photo: photo?.kind === 'text' && photo.value.trim() === 'F',
     };

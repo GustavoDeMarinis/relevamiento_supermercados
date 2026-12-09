@@ -1,3 +1,7 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import JSZip from 'jszip';
+import { patchWorkbook } from './patcher';
 import { describe, expect, it } from 'vitest';
 import { readSurvey, ExcelError } from './reader';
 import { buildFixture, FIXTURE_PRODUCTS } from './fixture';
@@ -45,9 +49,39 @@ describe('readSurvey with a synthetic fixture', () => {
     expect(r.products).toHaveLength(FIXTURE_PRODUCTS.length);
   });
 
-  it('rejects a file without the sheet, without the store header, or not an xlsx', async () => {
-    expect(await kindOf(readSurvey(await buildFixture({ dropSheet: true })))).toBe('missing-sheet');
-    expect(await kindOf(readSurvey(await buildFixture({ storeHeader: 'OTRA TIENDA 2' })))).toBe('missing-store');
+  it('finds the store block on a sheet with any name, even after another sheet', async () => {
+    const r = await readSurvey(await buildFixture({ withValues: true, sheetName: 'MM DIC 02', decoyFirst: true }));
+    expect(r.products).toHaveLength(FIXTURE_PRODUCTS.length);
+    expect(r.values.get(3)).toEqual({ price: '5499.01', offer: true, photo: true });
+  });
+
+  it('restores prices typed as text with a comma or dot, and ignores other text', async () => {
+    const products = [
+      { category: 'X', code: '1', name: 'A', ean: '1', priceText: '2992,18' },
+      { category: 'X', code: '2', name: 'B', ean: '2', priceText: '4104.91' },
+      { category: 'X', code: '3', name: 'C', ean: '3', priceText: '2299' },
+      { category: 'X', code: '4', name: 'D', ean: '4', priceText: 'abc' },
+      { category: 'X', code: '5', name: 'E', ean: '5', priceText: '12,3,4' },
+    ];
+    const r = await readSurvey(await buildFixture({ products, withValues: true }));
+    expect(r.values.get(3)?.price).toBe('2992.18');
+    expect(r.values.get(4)?.price).toBe('4104.91');
+    expect(r.values.get(5)?.price).toBe('2299');
+    expect(r.values.has(6)).toBe(false);
+    expect(r.values.has(7)).toBe(false);
+  });
+
+  it('rejects a file without any store block, or not an xlsx', async () => {
+    for (const opts of [{ dropSheet: true }, { storeHeader: 'OTRA TIENDA 2' }]) {
+      try {
+        await readSurvey(await buildFixture(opts));
+        expect.unreachable();
+      } catch (e) {
+        expect(e).toBeInstanceOf(ExcelError);
+        expect((e as ExcelError).kind).toBe('missing-store');
+        expect((e as ExcelError).message).toBe('No se encontró el bloque "YAGUAR - TIGRE" en ninguna hoja');
+      }
+    }
     expect(await kindOf(readSurvey(new TextEncoder().encode('hola')))).toBe('not-xlsx');
   });
 });
@@ -67,5 +101,34 @@ describe.skipIf(!samplesPresent)('readSurvey with the sample files', () => {
     expect(v.filter((x) => x.offer)).toHaveLength(28);
     expect(v.filter((x) => x.photo)).toHaveLength(52);
     expect(r.values.get(423)?.offer ?? false).toBe(false);
+  });
+});
+
+const REAL = resolve(import.meta.dirname, '../..', 'Tira Ofertas Yaguar TIGRE entrega lunes 13hs- parcial terminado.xlsx');
+
+describe.skipIf(!existsSync(REAL))('real file (local only)', () => {
+  it('loads 412 products in 60 categories and round-trips a patched row', async () => {
+    const buf = readBuffer(REAL);
+    const r = await readSurvey(buf);
+    expect(r.products).toHaveLength(412);
+    expect(new Set(r.products.map((p) => p.category)).size).toBe(60);
+    expect(r.restoredCount).toBeGreaterThan(0);
+    const row = r.products[0]!.row;
+    const out = await patchWorkbook(buf, [{ row, price: 123.45, offer: true, photo: true }]);
+    const a = await JSZip.loadAsync(buf);
+    const b = await JSZip.loadAsync(out);
+    expect(Object.keys(b.files)).toEqual(Object.keys(a.files));
+    let changed = 0;
+    for (const name of Object.keys(a.files)) {
+      if (a.files[name]!.dir) continue;
+      const x = await a.file(name)!.async('uint8array');
+      const y = await b.file(name)!.async('uint8array');
+      if (x.length !== y.length || x.some((v, i) => v !== y[i])) changed++;
+    }
+    expect(changed).toBe(1);
+    const back = await readSurvey(out);
+    expect(back.products).toHaveLength(412);
+    expect(back.values.get(row)).toEqual({ price: '123.45', offer: true, photo: true });
+    expect(back.restoredCount).toBe(r.values.has(row) ? r.restoredCount : r.restoredCount + 1);
   });
 });

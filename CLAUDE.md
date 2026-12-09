@@ -45,7 +45,7 @@ never loses data, low battery use.
 | Hosting | GitHub Pages on the user's GitHub account (public repo; free plan). Created only with the user's confirmation. |
 | Connectivity | 100% offline. No backend, no Google API, no account login. |
 | Persistence | Everything (survey state + photos) autosaved locally (IndexedDB) on every change. Request persistent storage. |
-| Store surveyed | Only the **"YAGUAR - TIGRE"** block of the `Consolidado` sheet. Locate it by its row-1 header text, not by column position. |
+| Store surveyed | Only the **"YAGUAR - TIGRE"** block of the survey sheet (`Consolidado` in the first sample). Locate it by its row-1 header text, not by column position. The sheet is the first one (workbook order) whose row 1 has that block, whatever its name. |
 | Other sheets | Untouched. |
 | Excel output | Patch only the changed cells of the original file (edit the sheet XML inside the zip). Everything else — styles, hidden columns, merged cells, freeze panes, autofilter, external-link formulas, other sheets — must stay byte-identical where possible. Libraries that rewrite the whole workbook (e.g. SheetJS community) are not acceptable. |
 | Output name | `<original name> - Finalizado.xlsx`. If the input already ends in ` - Finalizado`, do not add it again. |
@@ -82,6 +82,10 @@ them or copy their contents into committed files beyond what is described here.
   text has broken encoding (`PA?ALES`) — display as-is.
 - In the input, every store column except the surveyed one is hidden.
 - Freeze panes at A3, autofilter A2:E423, an external-link formula in `NAVIDAD`.
+- Second variant (real survey file, Dec 2026): a single sheet named `MM DIC 02` (the
+  name changes per order), saved by LibreOffice, no freeze panes or autofilter, with
+  drawings, and some prices typed as text with a comma (`2992,18`). Read as prices; left
+  as text in the output unless she edits that product.
 - The sample output has a stray formula `=D398:J423` in J423: a human mistake, not a
   requirement.
 
@@ -169,6 +173,8 @@ Each stage becomes one issue (or more) when it's written. Tick when the issue cl
       each screen against its approved board).
 - [x] 0003 — Survey products: load the Excel, product list, price / offer / photo (take,
       view, retake, delete), autosave, re-import a Finalizado. Dark theme.
+- [ ] 0005 — Excel format variations: find the sheet by its YAGUAR - TIGRE block (any
+      name), read text prices with a comma. Done before 0004.
 - [ ] 0004 — List navigation: pinned category headers, "Ir a categoría" index, search
       by name / code / EAN. No pending filter or progress counter.
 - [ ] Submit wizard: Excel, guided album, Gmail.

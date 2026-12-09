@@ -1,6 +1,5 @@
 import JSZip from 'jszip';
 
-export const SHEET_NAME = 'Consolidado';
 export const STORE_HEADER = 'YAGUAR - TIGRE';
 
 export type ExcelErrorKind = 'not-xlsx' | 'missing-sheet' | 'missing-store';
@@ -50,23 +49,23 @@ export async function readText(zip: JSZip, path: string): Promise<string> {
   return file.async('string');
 }
 
-/** Resolves the zip path of the `Consolidado` sheet through workbook.xml and its rels. */
-export async function findSheetPath(zip: JSZip): Promise<string> {
+/** Zip paths of the worksheets, in workbook order, resolved through workbook.xml and its rels. */
+async function listSheetPaths(zip: JSZip): Promise<string[]> {
   const workbook = await readText(zip, 'xl/workbook.xml');
-  let rid: string | undefined;
-  for (const m of workbook.matchAll(/<sheet\b[^>]*>/g)) {
-    if (attr(m[0], 'name') === SHEET_NAME) rid = attr(m[0], 'r:id');
-  }
-  if (!rid) throw new ExcelError('missing-sheet', `No se encontró la hoja "${SHEET_NAME}"`);
   const rels = await readText(zip, 'xl/_rels/workbook.xml.rels');
+  const targets = new Map<string, string>();
   for (const m of rels.matchAll(/<Relationship\b[^>]*>/g)) {
-    if (attr(m[0], 'Id') === rid) {
-      const target = attr(m[0], 'Target');
-      if (!target) break;
-      return target.startsWith('/') ? target.slice(1) : `xl/${target}`;
-    }
+    const id = attr(m[0], 'Id');
+    const target = attr(m[0], 'Target');
+    if (id && target) targets.set(id, target.startsWith('/') ? target.slice(1) : `xl/${target}`);
   }
-  throw new ExcelError('missing-sheet', `No se encontró la relación ${rid} de la hoja "${SHEET_NAME}"`);
+  const paths: string[] = [];
+  for (const m of workbook.matchAll(/<sheet\b[^>]*>/g)) {
+    const rid = attr(m[0], 'r:id');
+    const path = rid ? targets.get(rid) : undefined;
+    if (path) paths.push(path);
+  }
+  return paths;
 }
 
 export async function readSharedStrings(zip: JSZip): Promise<string[]> {
@@ -120,13 +119,33 @@ export function parseRowCells(inner: string, strings: string[]): Cell[] {
   return out;
 }
 
-/** Returns the first column index of the block whose row-1 header equals STORE_HEADER. */
-export function findStoreColumn(sheet: string, strings: string[]): number {
+/** First column index of the block whose row-1 header equals STORE_HEADER, or undefined. */
+function findStoreColumn(sheet: string, strings: string[]): number | undefined {
   const row1 = /<row r="1"(?=[\s/>])[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/.exec(sheet);
   if (row1?.[1]) {
     for (const c of parseRowCells(row1[1], strings)) {
       if (c.kind === 'text' && c.value.trim() === STORE_HEADER) return c.col;
     }
   }
-  throw new ExcelError('missing-store', `No se encontró el bloque "${STORE_HEADER}" en la fila 1 de "${SHEET_NAME}"`);
+  return undefined;
+}
+
+export interface SurveySheet {
+  path: string;
+  /** Column index of the first cell (price) of the store block. */
+  storeCol: number;
+  xml: string;
+  strings: string[];
+}
+
+/** Finds the first sheet, in workbook order, whose row 1 has the STORE_HEADER block. */
+export async function findSurveySheet(zip: JSZip): Promise<SurveySheet> {
+  const strings = await readSharedStrings(zip);
+  for (const path of await listSheetPaths(zip)) {
+    if (!zip.file(path)) continue;
+    const xml = await readText(zip, path);
+    const storeCol = findStoreColumn(xml, strings);
+    if (storeCol !== undefined) return { path, storeCol, xml, strings };
+  }
+  throw new ExcelError('missing-store', `No se encontró el bloque "${STORE_HEADER}" en ninguna hoja`);
 }
