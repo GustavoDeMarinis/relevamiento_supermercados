@@ -166,10 +166,11 @@ This is the last piece of the app's core flow. The approach was proven on her ph
 - [x] Criteria 2–3: `pnpm test`.
 - [x] Criterion 4: headless Playwright script against the dev server; delete it afterwards.
 - [x] Criterion 5: `pnpm check:ui` with zero mismatches.
-- [ ] 👤 User: commit and push; the deploy is green.
-- [ ] 📱 Criterion 6 on her phone.
-- [ ] 👤 Criterion 7: open the received Excel in Excel.
+- [x] 👤 User: commit and push; the deploy is green.
+- [x] 📱 Criterion 6 on her phone.
+- [x] 👤 Criterion 7: open the received Excel in Excel.
 
 ### 11. Review fixes
 - [x] The sticky category header (0004, `z-index:1`) painted above the menu, the photo viewer and the dialogs, and swallowed taps in its strip. `.list` now has `isolation:isolate`, so its z-index stays inside the list. Checked with a headless probe: the header is on top in the list and covered by the menu scrim and by the viewer (2026-12-09).
 - [x] Error banner on step 1 that the board doesn't draw: «No se pudo preparar el Excel. Probá de nuevo.» (existing error-banner style), approved by the user (2026-12-09).
+- [x] Phone finding (2026-12-09): sharing to Google Photos uploads the photos but offers no album. She makes the album by hand in Google Photos (select the uploaded photos → new album → paste the name → copy the link). It works; the user chose not to add instructions to the app.
