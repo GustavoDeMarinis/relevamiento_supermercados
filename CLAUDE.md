@@ -177,5 +177,6 @@ Each stage becomes one issue (or more) when it's written. Tick when the issue cl
       name), read text prices with a comma. Done before 0004.
 - [x] 0004 — List navigation: pinned category headers, "Ir a categoría" index, search
       by name / code / EAN. No pending filter or progress counter.
-- [ ] Submit wizard: Excel, guided album, Gmail.
+- [ ] 0006 — Submit wizard: download the Excel, guided album (copy name, share photos,
+      paste link), Gmail via `mailto:`; remembers its step.
 - [ ] Offline + install + GitHub Pages deploy + full test on her phone.
