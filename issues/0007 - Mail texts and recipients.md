@@ -117,5 +117,5 @@ with them in "Para".
 - [x] Criterion 5: `grep -rn Gmail src/app` finds no UI text (implementer). The real addresses appear nowhere in the working tree, the build or the git history (main session, 2026-12-09).
 - [x] Criterion 6: `pnpm test`.
 - [x] Criterion 7: headless Playwright script against the dev server; delete it afterwards.
-- [ ] 👤 User: commit and push; the deploy is green.
-- [ ] 📱 Criterion 8 on her phone.
+- [x] 👤 User: commit and push; the deploy is green.
+- [x] 📱 Criterion 8 on her phone.

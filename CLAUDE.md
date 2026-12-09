@@ -179,6 +179,6 @@ Each stage becomes one issue (or more) when it's written. Tick when the issue cl
       by name / code / EAN. No pending filter or progress counter.
 - [x] 0006 — Submit wizard: download the Excel, guided album (copy name, share photos,
       paste link), Gmail via `mailto:`; remembers its step.
-- [ ] 0007 — Mail texts and recipients: new body, "el mail" instead of "Gmail" (she sends
+- [x] 0007 — Mail texts and recipients: new body, "el mail" instead of "Gmail" (she sends
       from Outlook), recipients saved on her phone and filled in "Para".
 - [ ] Offline + install + GitHub Pages deploy + full test on her phone.
