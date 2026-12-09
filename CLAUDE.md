@@ -94,7 +94,7 @@ them or copy their contents into committed files beyond what is described here.
 ## 4. Architecture
 
 - Vite + TypeScript (strict, no `any`) + Preact. Static build served from GitHub Pages.
-- Service worker (vite-plugin-pwa) for offline and install.
+- Service worker (vite-plugin-pwa): precache-only (the whole build, fonts included), no runtime fetches. Updates download in the background and apply the next time the app is opened with all windows closed: no `skipWaiting`, no reload, no banner. Registered from `src/main.tsx` in production only.
 - IndexedDB for the survey and photo blobs.
 - JSZip to read the xlsx and patch `xl/worksheets/sheetN.xml` in place.
 - Photos downscaled in the browser before storing (longest side ~2000 px, JPEG) so
@@ -181,4 +181,5 @@ Each stage becomes one issue (or more) when it's written. Tick when the issue cl
       paste link), Gmail via `mailto:`; remembers its step.
 - [x] 0007 — Mail texts and recipients: new body, "el mail" instead of "Gmail" (she sends
       from Outlook), recipients saved on her phone and filled in "Para".
-- [ ] Offline + install + GitHub Pages deploy + full test on her phone.
+- [ ] 0008 — Offline and install: PWA ("Relevamiento", list-with-tick icon), works offline, silent
+      updates on next open, spike page removed, tests in CI, real survey end to end.

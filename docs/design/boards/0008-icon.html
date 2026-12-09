@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0008 Ícono de la app</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --color-bg:#2e3440; --color-surface:#3b4252; --color-surface-2:#434c5e; --color-ink:#eceff4;
+  --color-muted:#d8dee9; --color-accent:#88c0d0; --color-accent-ink:#2e3440; --color-done:#a3be8c;
+  --font-ui:'Atkinson Hyperlegible Next', system-ui, sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#242933;color:var(--color-ink);font:15px/1.5 var(--font-ui);padding:24px max(16px,3vw) 64px}
+h1{font-size:34px;margin:0 0 8px;letter-spacing:-.02em}
+.intro p{margin:0 0 28px;color:var(--color-muted);max-width:760px}
+.opts{display:flex;flex-wrap:wrap;gap:40px}
+.opt{display:flex;flex-direction:column;gap:14px;width:300px}
+.cap{font-size:14px;color:var(--color-muted);margin:0}.cap b{color:var(--color-ink)}
+.big{width:192px;height:192px}
+.row{display:flex;align-items:flex-end;gap:16px}
+.home{width:300px;padding:20px 16px 24px;border-radius:18px;background:linear-gradient(160deg,#4c566a,#2e3440);display:grid;grid-template-columns:repeat(4,1fr);gap:18px 8px}
+.app{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#fff}
+.app svg{width:52px;height:52px}
+.ghost{width:52px;height:52px;border-radius:50%;background:#ffffff26}
+.splash{width:180px;height:320px;border-radius:14px;background:var(--color-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;outline:1px solid #4c566a}
+.splash svg{width:84px;height:84px}
+.splash span{font-size:16px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>0008 · Ícono de la app</h1>
+  <p>Tres propuestas con la paleta Nord de la app. Cada una: el ícono grande, cómo se ve en la pantalla de inicio de Android (recortado en círculo) con el nombre “Relevamiento”, y la pantalla de carga al abrirla.</p>
+</div>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="ic-a" viewBox="0 0 192 192">
+      <rect width="192" height="192" fill="#2e3440"/>
+      <path d="M58 52h50l34 34-46 46-38-38V52Z" fill="#88c0d0"/>
+      <circle cx="78" cy="72" r="9" fill="#2e3440"/>
+      <path d="m80 108 14 14 30-30" fill="none" stroke="#2e3440" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ic-b" viewBox="0 0 192 192">
+      <rect width="192" height="192" fill="#88c0d0"/>
+      <text x="96" y="124" text-anchor="middle" font-family="Atkinson Hyperlegible Next, sans-serif" font-weight="600" font-size="96" fill="#2e3440">$</text>
+      <path d="M58 140h76" stroke="#2e3440" stroke-width="8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ic-c" viewBox="0 0 192 192">
+      <rect width="192" height="192" fill="#2e3440"/>
+      <rect x="56" y="48" width="80" height="100" rx="10" fill="#3b4252" stroke="#88c0d0" stroke-width="6"/>
+      <path d="M72 76h48M72 96h48M72 116h30" stroke="#d8dee9" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="128" cy="134" r="20" fill="#a3be8c"/>
+      <path d="m119 134 6 6 12-12" fill="none" stroke="#2e3440" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </defs>
+</svg>
+<div class="opts">
+  <div class="opt">
+    <p class="cap"><b>A · Etiqueta de precio con tilde</b> · Una etiqueta celeste con un tilde: precio relevado.</p>
+    <div class="row"><svg class="big"><use href="#ic-a"/></svg></div>
+    <div class="home">
+      <div class="app"><div class="ghost"></div>Fotos</div>
+      <div class="app"><svg style="border-radius:50%"><use href="#ic-a"/></svg>Relevamiento</div>
+      <div class="app"><div class="ghost"></div>Outlook</div>
+      <div class="app"><div class="ghost"></div>Chrome</div>
+    </div>
+    <div class="splash"><svg><use href="#ic-a"/></svg><span>Relevamiento</span></div>
+  </div>
+  <div class="opt">
+    <p class="cap"><b>B · Signo $ sobre celeste</b> · Lo más simple y reconocible; fondo celeste.</p>
+    <div class="row"><svg class="big"><use href="#ic-b"/></svg></div>
+    <div class="home">
+      <div class="app"><div class="ghost"></div>Fotos</div>
+      <div class="app"><svg style="border-radius:50%"><use href="#ic-b"/></svg>Relevamiento</div>
+      <div class="app"><div class="ghost"></div>Outlook</div>
+      <div class="app"><div class="ghost"></div>Chrome</div>
+    </div>
+    <div class="splash"><svg><use href="#ic-b"/></svg><span>Relevamiento</span></div>
+  </div>
+  <div class="opt">
+    <p class="cap"><b>C · Lista con tilde verde</b> · Una planilla con un tilde: lista completada.</p>
+    <div class="row"><svg class="big"><use href="#ic-c"/></svg></div>
+    <div class="home">
+      <div class="app"><div class="ghost"></div>Fotos</div>
+      <div class="app"><svg style="border-radius:50%"><use href="#ic-c"/></svg>Relevamiento</div>
+      <div class="app"><div class="ghost"></div>Outlook</div>
+      <div class="app"><div class="ghost"></div>Chrome</div>
+    </div>
+    <div class="splash"><svg><use href="#ic-c"/></svg><span>Relevamiento</span></div>
+  </div>
+</div>
+</body>
+</html>
