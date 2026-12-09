@@ -53,7 +53,10 @@ export async function createSurvey(file: { name: string; bytes: ArrayBuffer }, p
   for (const [row, v] of parsed.values) {
     entries[row] = { price: v.price, offer: v.offer, photo: v.photo ? 'missing' : 'none' };
   }
+  // The recipients belong to her phone, not to a survey.
+  const recipients = await get<string[]>('recipients');
   await clear();
+  if (recipients) await set('recipients', recipients);
   await setMany([
     ['survey', survey],
     ['entries', entries],

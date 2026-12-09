@@ -13,9 +13,13 @@ export const mailSubject = (name: string) => `${name} - Finalizado`;
 
 export function mailBody(link: string): string {
   const l = link.trim();
-  return `Hola, adjunto el relevamiento.${l === '' ? '' : `\n\nFotos: ${l}`}`;
+  return l === ''
+    ? 'Buenos días. Adjunto la lista de ofertas correspondiente a esta semana.\n\nSaludos!'
+    : `Buenos días. Adjunto la lista de ofertas y el link con las fotos correspondientes a esta semana.\nLink: ${l}\n\nSaludos!`;
 }
 
-export function mailtoUrl(subject: string, body: string): string {
-  return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+/** Recipients go before `?`, comma-separated; none keeps `mailto:?…`. */
+export function mailtoUrl(to: string[], subject: string, body: string): string {
+  const list = to.map((a) => encodeURIComponent(a).replace(/%40/g, '@')).join(',');
+  return `mailto:${list}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }

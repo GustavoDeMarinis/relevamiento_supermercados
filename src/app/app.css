@@ -134,3 +134,8 @@ button{cursor:pointer}
 .done-icon{width:calc(var(--size-touch) + var(--space-4));height:calc(var(--size-touch) + var(--space-4));border-radius:50%;background:var(--color-done);color:var(--color-accent-ink);display:grid;place-items:center}
 .missing-list{display:flex;flex-direction:column;overflow-y:auto;max-height:calc(var(--size-touch) * 6)}
 .missing-item{min-height:var(--size-touch);display:flex;flex-direction:column;justify-content:center;padding:var(--space-2) 0;border-bottom:1px solid var(--color-line);font-size:var(--text-sm)}
+.to-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+.to-list{display:flex;flex-direction:column;gap:var(--space-1)}
+.to-item{font-size:var(--text-sm);word-break:break-all}
+.to-edit{height:var(--space-6);padding:0 var(--space-2)}
+.to-area{width:100%;min-height:calc(var(--size-touch) * 3);padding:var(--space-3);border-radius:var(--radius-md);border:1px solid var(--color-accent);background:var(--color-surface-2);color:var(--color-ink);font-size:var(--text-sm);font-family:var(--font-ui);line-height:1.5;resize:none}

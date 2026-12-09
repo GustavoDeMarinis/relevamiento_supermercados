@@ -35,7 +35,8 @@ type Layer =
   | { kind: 'f-missing'; row: number }
   | { kind: 'submit' }
   | { kind: 'submit-missing' }
-  | { kind: 'submit-sent' };
+  | { kind: 'submit-sent' }
+  | { kind: 'submit-recipients' };
 
 const productsText = (n: number) => `${n} ${n === 1 ? 'producto' : 'productos'}`;
 const NO_CATEGORY = 'Sin categoría';
@@ -263,13 +264,14 @@ export function App() {
     if (at >= 0) history.go(at - layersRef.current.length);
   };
   // Stable identity: the wizard listens to visibility changes with it.
-  const openSubmitOverlay = useCallback((kind: 'missing' | 'sent') => {
-    if (layersRef.current.some((l) => l.kind === 'submit-missing' || l.kind === 'submit-sent')) return;
-    open({ kind: kind === 'missing' ? 'submit-missing' : 'submit-sent' });
+  const OVERLAYS = ['submit-missing', 'submit-sent', 'submit-recipients'];
+  const openSubmitOverlay = useCallback((kind: 'missing' | 'sent' | 'recipients') => {
+    if (layersRef.current.some((l) => OVERLAYS.includes(l.kind))) return;
+    open({ kind: kind === 'missing' ? 'submit-missing' : kind === 'sent' ? 'submit-sent' : 'submit-recipients' });
   }, []);
   const closeOverlay = () => {
     const t = layersRef.current[layersRef.current.length - 1];
-    if (t?.kind === 'submit-missing' || t?.kind === 'submit-sent') close();
+    if (t && OVERLAYS.includes(t.kind)) close();
   };
   const pickExcel = () => excelInput.current?.click();
 
@@ -572,7 +574,7 @@ export function App() {
           survey={survey}
           entries={entries}
           names={names}
-          overlay={top?.kind === 'submit-missing' ? 'missing' : top?.kind === 'submit-sent' ? 'sent' : null}
+          overlay={top?.kind === 'submit-missing' ? 'missing' : top?.kind === 'submit-sent' ? 'sent' : top?.kind === 'submit-recipients' ? 'recipients' : null}
           onClose={closeSubmit}
           onOpenOverlay={openSubmitOverlay}
           onCloseOverlay={closeOverlay}

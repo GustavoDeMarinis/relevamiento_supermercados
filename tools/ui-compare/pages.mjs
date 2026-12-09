@@ -393,6 +393,19 @@ async function toMail(page) {
   await screenOf(page, 'submit:mail')
 }
 
+// ===== 0007: mail texts and recipients (example addresses only) =====
+const M = '0007-mail.html'
+const TO = ['calidad@ejemplo.com', 'gestion@ejemplo.com', 'compras@ejemplo.com']
+
+/** Step 3 with the three example recipients saved. */
+async function toMailTo(page) {
+  await toMail(page)
+  await page.locator('[data-ui=to-add]').click()
+  await page.locator('[data-ui=to-input]').fill(TO.join('\n'))
+  await page.locator('[data-ui=dialog-confirm]').click()
+  await page.locator('[data-ui=to-list]').waitFor()
+}
+
 PAGES.push(
   {
     board: S,
@@ -512,10 +525,10 @@ PAGES.push(
       await screenOf(page, 'submit:album-missing-list')
     },
   },
-  { board: S, screen: 'submit:mail', path: '/', root: '.wiz-body', setup: toMail },
-  { board: S, screen: 'submit:mail', path: '/', root: '.wiz-foot', setup: toMail },
+  { board: M, screen: 'submit:mail', path: '/', root: '.wiz-body', setup: toMailTo },
+  { board: M, screen: 'submit:mail', path: '/', root: '.wiz-foot', setup: toMailTo },
   {
-    board: S,
+    board: M,
     screen: 'submit:mail-nolink',
     path: '/',
     root: '[data-ui=mail-card]',
@@ -526,7 +539,26 @@ PAGES.push(
     },
   },
   {
-    board: S,
+    board: M,
+    screen: 'submit:mail-noto',
+    path: '/',
+    root: '[data-ui=to-card]',
+    setup: toMail,
+  },
+  {
+    board: M,
+    screen: 'submit:recipients',
+    path: '/',
+    root: '.scrim',
+    setup: async (page) => {
+      await toMail(page)
+      await page.locator('[data-ui=to-add]').click()
+      await page.locator('[data-ui=to-input]').fill(TO.join('\n'))
+      await screenOf(page, 'submit:recipients')
+    },
+  },
+  {
+    board: M,
     screen: 'submit:sent',
     path: '/',
     root: '.scrim',

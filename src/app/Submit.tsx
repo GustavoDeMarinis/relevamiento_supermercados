@@ -5,13 +5,14 @@ import { readSurvey } from '../excel/reader';
 import { buildEdits } from '../submit/edits';
 import { BATCH_SIZE, splitBatches } from '../submit/batches';
 import { afterChanges, freshState, loadSubmit, restart, saveSubmit, type SubmitState } from '../submit/state';
+import { loadRecipients, parseRecipients, saveRecipients } from '../submit/recipients';
 import { albumName, fileNameOut, formatDate, mailBody, mailSubject, mailtoUrl } from '../submit/texts';
 import { loadPhoto, loadRevision, type Entries, type SurveyRecord } from '../survey/store';
 import { Icon } from './icons';
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-export type SubmitOverlay = 'missing' | 'sent' | null;
+export type SubmitOverlay = 'missing' | 'sent' | 'recipients' | null;
 
 interface Props {
   survey: SurveyRecord;
@@ -20,7 +21,7 @@ interface Props {
   names: Map<number, string>;
   overlay: SubmitOverlay;
   onClose(): void;
-  onOpenOverlay(kind: 'missing' | 'sent'): void;
+  onOpenOverlay(kind: 'missing' | 'sent' | 'recipients'): void;
   onCloseOverlay(): void;
 }
 
@@ -51,6 +52,8 @@ export function Submit({ survey, entries, names, overlay, onClose, onOpenOverlay
   const [st, setSt] = useState<SubmitState | null>(null);
   const [busy, setBusy] = useState(false);
   const [downloadError, setDownloadError] = useState(false);
+  const [recipients, setRecipients] = useState<string[]>([]);
+  const [draft, setDraft] = useState('');
   const stRef = useRef<SubmitState | null>(null);
   const filesPromise = useRef<Promise<File[]> | null>(null);
   const downloadUrl = useRef<string | null>(null);
@@ -80,9 +83,13 @@ export function Submit({ survey, entries, names, overlay, onClose, onOpenOverlay
     };
   }, []);
 
+  useEffect(() => {
+    void loadRecipients().then(setRecipients);
+  }, []);
+
   const step = st?.step ?? 1;
 
-  // Coming back from Gmail asks whether the mail was sent.
+  // Coming back from the mail app asks whether the mail was sent.
   useEffect(() => {
     if (step !== 3) return;
     const onVisibility = () => {
@@ -121,7 +128,7 @@ export function Submit({ survey, entries, names, overlay, onClose, onOpenOverlay
   const out = fileNameOut(name);
   const link = st.link.trim();
   const subject = mailSubject(name);
-  const mailto = mailtoUrl(subject, mailBody(link));
+  const mailto = mailtoUrl(recipients, subject, mailBody(link));
   const downloaded = st.downloadedRevision !== null;
   const prices = Object.values(entries).filter((e) => e.price.trim() !== '').length;
   const offers = Object.values(entries).filter((e) => e.offer).length;
@@ -184,7 +191,19 @@ export function Submit({ survey, entries, names, overlay, onClose, onOpenOverlay
     }
   };
 
-  const openGmail = () => {
+  const editRecipients = () => {
+    setDraft(recipients.join('\n'));
+    onOpenOverlay('recipients');
+  };
+
+  const saveDraft = () => {
+    const list = parseRecipients(draft);
+    setRecipients(list);
+    void saveRecipients(list);
+    onCloseOverlay();
+  };
+
+  const openMail = () => {
     wentAway.current = false;
     update({ gmailOpened: true });
   };
@@ -193,7 +212,9 @@ export function Submit({ survey, entries, names, overlay, onClose, onOpenOverlay
     ? 'submit:done'
     : overlay === 'sent'
       ? 'submit:sent'
-      : overlay === 'missing'
+      : overlay === 'recipients'
+        ? 'submit:recipients'
+        : overlay === 'missing'
         ? 'submit:album-missing-list'
         : step === 1
           ? 'submit:excel'
@@ -426,6 +447,41 @@ export function Submit({ survey, entries, names, overlay, onClose, onOpenOverlay
       <p class="wiz-title" data-ui="wiz-title">
         Mandá el mail
       </p>
+      <Scene name={recipients.length === 0 ? 'submit:mail-noto' : undefined}>
+        <div class="card" data-ui="to-card">
+          {recipients.length === 0 ? (
+            <>
+              <span class="mail-label" data-ui="to-label">
+                Para
+              </span>
+              <p class="wiz-text" data-ui="to-empty-text">
+                Cargá una vez a quién se manda y queda guardado en el teléfono.
+              </p>
+              <button class="btn btn-wide" data-ui="to-add" onClick={editRecipients}>
+                Agregar destinatarios
+              </button>
+            </>
+          ) : (
+            <>
+              <div class="to-head">
+                <span class="mail-label" data-ui="to-label">
+                  Para
+                </span>
+                <button class="btn btn-link to-edit" data-ui="to-edit" onClick={editRecipients}>
+                  Cambiar
+                </button>
+              </div>
+              <div class="to-list" data-ui="to-list">
+                {recipients.map((a, i) => (
+                  <span key={a} class="to-item" data-ui={i === 0 ? 'to-item' : undefined}>
+                    {a}
+                  </span>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </Scene>
       <Scene name={link === '' ? 'submit:mail-nolink' : undefined}>
         <div class="card" data-ui="mail-card">
           <span class="mail-label" data-ui="mail-label">
@@ -452,11 +508,11 @@ export function Submit({ survey, entries, names, overlay, onClose, onOpenOverlay
         </div>
       </div>
       <p class="wiz-text" data-ui="wiz-text">
-        En Gmail elegís a quién mandarlo y adjuntás el Excel con el clip.
+        En el mail adjuntás el Excel con el clip y lo mandás.
       </p>
-      <a class="btn btn-primary btn-wide" data-ui="open-gmail" href={mailto} onClick={openGmail}>
+      <a class="btn btn-primary btn-wide" data-ui="open-gmail" href={mailto} onClick={openMail}>
         <Icon name="mail" />
-        Abrir Gmail
+        Abrir el mail
       </a>
     </div>
   );
@@ -576,6 +632,33 @@ export function Submit({ survey, entries, names, overlay, onClose, onOpenOverlay
           </div>
         </div>
       )}
+      {overlay === 'recipients' && (
+        <div class="scrim" data-ui="scrim" onClick={(e) => e.target === e.currentTarget && onCloseOverlay()}>
+          <div class="sheet" data-ui="sheet">
+            <p class="d-title" data-ui="sheet-title">
+              Destinatarios
+            </p>
+            <p class="d-text" data-ui="sheet-text">
+              Una dirección por renglón. Se guardan solo en este teléfono.
+            </p>
+            <textarea
+              class="to-area"
+              data-ui="to-input"
+              aria-label="Destinatarios"
+              value={draft}
+              onInput={(e) => setDraft(e.currentTarget.value)}
+            />
+            <div class="d-actions">
+              <button class="btn" data-ui="dialog-cancel" onClick={onCloseOverlay}>
+                Cancelar
+              </button>
+              <button class="btn btn-primary" data-ui="dialog-confirm" onClick={saveDraft}>
+                Guardar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {overlay === 'sent' && !st.done && (
         <div class="scrim scrim-center" data-ui="scrim" onClick={(e) => e.target === e.currentTarget && onCloseOverlay()}>
           <div class="dialog" data-ui="dialog">
@@ -587,7 +670,7 @@ export function Submit({ survey, entries, names, overlay, onClose, onOpenOverlay
             </p>
             <div class="d-actions">
               <a class="btn" data-ui="dialog-cancel" href={mailto} onClick={onCloseOverlay}>
-                Volver a Gmail
+                Volver al mail
               </a>
               <button
                 class="btn btn-primary"

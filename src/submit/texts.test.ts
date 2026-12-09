@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { splitBatches } from './batches';
+import { parseRecipients } from './recipients';
 import { albumName, fileNameOut, formatDate, mailBody, mailSubject, mailtoUrl } from './texts';
 
 describe('texts', () => {
@@ -13,16 +14,33 @@ describe('texts', () => {
     expect(mailSubject('Ofertas Diciembre')).toBe('Ofertas Diciembre - Finalizado');
   });
   it('writes the body with and without a link', () => {
-    expect(mailBody('https://photos.app.goo.gl/abc')).toBe('Hola, adjunto el relevamiento.\n\nFotos: https://photos.app.goo.gl/abc');
-    expect(mailBody('')).toBe('Hola, adjunto el relevamiento.');
-    expect(mailBody('  ')).toBe('Hola, adjunto el relevamiento.');
+    expect(mailBody('https://photos.app.goo.gl/abc')).toBe(
+      'Buenos días. Adjunto la lista de ofertas y el link con las fotos correspondientes a esta semana.\nLink: https://photos.app.goo.gl/abc\n\nSaludos!',
+    );
+    const without = 'Buenos días. Adjunto la lista de ofertas correspondiente a esta semana.\n\nSaludos!';
+    expect(mailBody('')).toBe(without);
+    expect(mailBody('  ')).toBe(without);
   });
   it('encodes the mailto URL', () => {
-    const url = mailtoUrl('A & B - Finalizado', 'Hola\n\nFotos: https://x.y/?a=1&b=2');
+    const url = mailtoUrl([], 'A & B - Finalizado', 'Hola\n\nFotos: https://x.y/?a=1&b=2');
     expect(url).toBe('mailto:?subject=A%20%26%20B%20-%20Finalizado&body=Hola%0A%0AFotos%3A%20https%3A%2F%2Fx.y%2F%3Fa%3D1%26b%3D2');
     const q = new URLSearchParams(url.slice('mailto:?'.length));
     expect(q.get('subject')).toBe('A & B - Finalizado');
     expect(q.get('body')).toBe('Hola\n\nFotos: https://x.y/?a=1&b=2');
+  });
+  it('puts the recipients before the question mark', () => {
+    const url = mailtoUrl(['a@ejemplo.com', 'b@ejemplo.com'], 'S', 'B');
+    expect(url).toBe('mailto:a@ejemplo.com,b@ejemplo.com?subject=S&body=B');
+  });
+  it('parses recipients by lines, commas and spaces', () => {
+    expect(parseRecipients('a@ejemplo.com\n  b@ejemplo.com ,c@ejemplo.com\n\n d@ejemplo.com e@ejemplo.com,,')).toEqual([
+      'a@ejemplo.com',
+      'b@ejemplo.com',
+      'c@ejemplo.com',
+      'd@ejemplo.com',
+      'e@ejemplo.com',
+    ]);
+    expect(parseRecipients(' \n , ')).toEqual([]);
   });
 });
 
