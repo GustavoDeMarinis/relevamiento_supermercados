@@ -54,7 +54,7 @@ never loses data, low battery use.
 | Photo | One photo per product. Taking it writes `F`; deleting it removes `F`; "edit" retakes it (replaces). Uses the native camera (`<input type="file" accept="image/*" capture>`), not an in-app camera. |
 | Photo file name | Value of column D (product name) + `.jpg`. Characters invalid in file names (e.g. `/`) are replaced with `-`; duplicate names get ` (2)`, ` (3)`… |
 | Empty fields | Any combination is valid (F without price, A without F, etc.). |
-| List navigation | One scrolling list grouped by column A ("Main Grupo") with sticky category headers, a "Go to category" index, a text search (name / code / EAN), a "pending only" filter and a progress counter. **Not** paginated, no swipe. If column A is empty, show the list ungrouped. |
+| List navigation | One scrolling list grouped by column A ("Main Grupo") with sticky category headers, a "Go to category" index and a text search (name / code / EAN). **Not** paginated, no swipe. If column A is empty, show the list ungrouped. **No** pending filter or progress counter: most products stay empty in a real survey, so "pending" means nothing (user, 2026-12-09). |
 | Submit | A 3-step wizard that remembers its step: (1) generate the Excel and save it to Descargas; (2) guided album: copy album name `<name> - dd-mm-yy` (submit date), share all photos via the Android share sheet (Web Share API) to Google Photos, paste the album link back; (3) open Gmail via `mailto:` with subject `<name> - Finalizado` and body `Hola, adjunto el relevamiento.\n\nFotos: <link>` filled in; she attaches the Excel, which step (1) saved to Descargas (the app shows its file name). Chrome Android can't share `.xlsx` through the Web Share API (issue 0001). The recipient is chosen by her in Gmail. |
 | Album creation | Manual, by her, in Google Photos. The app only helps (copy name, share photos, paste link). |
 | Surveys in progress | Only one at a time. Loading a new Excel asks for confirmation, then wipes the previous survey and its photos. |
@@ -169,6 +169,7 @@ Each stage becomes one issue (or more) when it's written. Tick when the issue cl
       each screen against its approved board).
 - [x] 0003 — Survey products: load the Excel, product list, price / offer / photo (take,
       view, retake, delete), autosave, re-import a Finalizado. Dark theme.
-- [ ] List navigation: categories, index, search, pending filter, progress.
+- [ ] 0004 — List navigation: pinned category headers, "Ir a categoría" index, search
+      by name / code / EAN. No pending filter or progress counter.
 - [ ] Submit wizard: Excel, guided album, Gmail.
 - [ ] Offline + install + GitHub Pages deploy + full test on her phone.
