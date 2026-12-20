@@ -314,20 +314,21 @@ const S = '0006-submit.html'
 const LINK = 'https://photos.app.goo.gl/Xb7Qp2mN4kR8'
 
 /** Stubs the share sheet and the clipboard, and keeps mailto: links from navigating. */
-async function stubs(page, { shareFirstRefused = false } = {}) {
+async function stubs(page, { shareFirstRefused = false, shareError = '' } = {}) {
   await page.evaluate(
-    ({ link, refuse }) => {
+    ({ link, refuse, error }) => {
       let calls = 0
       navigator.canShare = () => true
       navigator.share = async () => {
         calls += 1
+        if (error) throw new DOMException('refused', error)
         if (refuse && calls === 1) throw new DOMException('refused', 'NotAllowedError')
       }
       navigator.clipboard.writeText = async () => {}
       navigator.clipboard.readText = async () => link
       document.addEventListener('click', (e) => e.target.closest?.('a[href^="mailto:"]') && e.preventDefault(), true)
     },
-    { link: LINK, refuse: shareFirstRefused },
+    { link: LINK, refuse: shareFirstRefused, error: shareError },
   )
 }
 
@@ -391,6 +392,40 @@ async function toMail(page) {
   await toAlbumDone(page)
   await next(page)
   await screenOf(page, 'submit:mail')
+}
+
+// ===== 0009: share in batches, download photos =====
+const P = '0009-photos.html'
+const MANY = Buffer.from(
+  await buildFixture({
+    products: Array.from({ length: 40 }, (_, i) => ({
+      category: '',
+      code: String(3001 + i),
+      name: `PRODUCTO DE PRUEBA ${i + 1} BTX1KG`,
+      ean: String(7791000000017 + i * 7),
+    })),
+  }),
+)
+
+/** Step 2 with `count` seeded photos (rows 3..) and the stubs in place. */
+async function toAlbumWith(page, count, stubOptions = {}) {
+  await load(page, MANY)
+  await seedPhotos(page, Array.from({ length: count }, (_, i) => i + 3))
+  await stubs(page, stubOptions)
+  await wizard(page, 'submit:excel')
+  await download(page)
+  await next(page)
+  await screenOf(page, 'submit:album')
+}
+async function toAlbumBatches(page) {
+  await toAlbumWith(page, 38)
+  await page.locator('[data-ui=batch]').first().click()
+  await page.locator('[data-ui=batch-done]').waitFor()
+}
+async function toAlbumShareError(page) {
+  await toAlbumWith(page, 8, { shareError: 'NotAllowedError' })
+  await page.locator('[data-ui=share]').click()
+  await screenOf(page, 'submit:album-share-error')
 }
 
 // ===== 0007: mail texts and recipients (example addresses only) =====
@@ -464,25 +499,10 @@ PAGES.push(
       await wizard(page, 'submit:excel-changed')
     },
   },
-  { board: S, screen: 'submit:album', path: '/', root: '.wiz-body', setup: toAlbum },
-  { board: S, screen: 'submit:album', path: '/', root: '.wiz-foot', setup: toAlbum },
-  {
-    board: S,
-    screen: 'submit:album-batches',
-    path: '/',
-    root: '.batch',
-    setup: async (page) => {
-      await load(page, nav)
-      await seedPhotos(page, Array.from({ length: 22 }, (_, i) => i + 3))
-      await stubs(page, { shareFirstRefused: true })
-      await wizard(page, 'submit:excel')
-      await download(page)
-      await next(page)
-      await page.locator('[data-ui=share]').click()
-      await page.locator('[data-ui=batch]').first().click()
-      await page.locator('[data-ui=batch-done]').waitFor()
-    },
-  },
+  // 0009: step 2 with batches of 10, a refusal notice and "Descargar fotos".
+  { board: P, screen: 'submit:album', path: '/', root: '.wiz-body', setup: toAlbumBatches },
+  { board: P, screen: 'submit:album', path: '/', root: '.wiz-foot', setup: toAlbumBatches },
+  { board: P, screen: 'submit:album-share-error', path: '/', root: '.banner', setup: toAlbumShareError },
   {
     board: S,
     screen: 'submit:album-empty',

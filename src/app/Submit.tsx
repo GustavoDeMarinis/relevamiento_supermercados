@@ -36,22 +36,30 @@ function Scene({ name, children }: { name?: string | undefined; children: Compon
   );
 }
 
-type ShareResult = 'ok' | 'abort' | 'refused';
+type ShareResult = { kind: 'ok' | 'abort' } | { kind: 'refused'; error: string };
 
 async function tryShare(files: File[]): Promise<ShareResult> {
   try {
-    if (typeof navigator.share !== 'function' || !navigator.canShare?.({ files })) return 'refused';
+    if (typeof navigator.share !== 'function') return { kind: 'refused', error: 'share' };
+    if (!navigator.canShare?.({ files })) return { kind: 'refused', error: 'canShare' };
     await navigator.share({ files });
-    return 'ok';
+    return { kind: 'ok' };
   } catch (e) {
-    return e instanceof DOMException && e.name === 'AbortError' ? 'abort' : 'refused';
+    if (e instanceof DOMException || e instanceof Error) {
+      return e.name === 'AbortError' ? { kind: 'abort' } : { kind: 'refused', error: e.name };
+    }
+    return { kind: 'refused', error: 'Error' };
   }
 }
+
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export function Submit({ survey, entries, names, overlay, onClose, onOpenOverlay, onCloseOverlay }: Props) {
   const [st, setSt] = useState<SubmitState | null>(null);
   const [busy, setBusy] = useState(false);
   const [downloadError, setDownloadError] = useState(false);
+  const [shareError, setShareError] = useState<string | null>(null);
+  const [savingPhotos, setSavingPhotos] = useState(false);
   const [recipients, setRecipients] = useState<string[]>([]);
   const [draft, setDraft] = useState('');
   const stRef = useRef<SubmitState | null>(null);
@@ -169,18 +177,36 @@ export function Submit({ survey, entries, names, overlay, onClose, onOpenOverlay
     }
   };
 
-  const shareAll = async () => {
-    const result = await tryShare(await loadFiles());
-    if (result === 'ok') update({ shared: true });
-    else if (result === 'refused') update({ batches: [] });
-  };
-
   const shareBatch = async (i: number) => {
     const files = splitBatches(await loadFiles())[i];
     if (!files) return;
-    if ((await tryShare(files)) !== 'ok') return;
+    const result = await tryShare(files);
+    if (result.kind === 'refused') setShareError(result.error);
+    if (result.kind !== 'ok') return;
+    setShareError(null);
     const done = [...new Set([...(stRef.current?.batches ?? []), i])];
     update({ batches: done, shared: done.length === batches.length });
+  };
+
+  // One download per photo, with a short pause so Chrome doesn't drop any.
+  const downloadPhotos = async () => {
+    setSavingPhotos(true);
+    try {
+      for (const file of await loadFiles()) {
+        const url = URL.createObjectURL(file);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        await sleep(400);
+      }
+      update({ photosDownloaded: true });
+    } finally {
+      setSavingPhotos(false);
+    }
   };
 
   const paste = async () => {
@@ -322,29 +348,53 @@ export function Submit({ survey, entries, names, overlay, onClose, onOpenOverlay
   );
 
   const batchBlock = (
-    <Scene name="submit:album-batches">
-                      <div class="batch" data-ui="batches">
-                        <p class="wiz-text" data-ui="batch-text">
-                          Android no aceptó todas juntas. Compartilas por partes:
-                        </p>
-                        {batches.map((b, i) => {
-                          const from = i * BATCH_SIZE + 1;
-                          const to = from + b.length - 1;
-                          const label = from === to ? `Foto ${from}` : `Fotos ${from} a ${to}`;
-                          return st.batches?.includes(i) ? (
-                            <button key={i} class="btn btn-wide btn-done" data-ui="batch-done" onClick={() => void shareBatch(i)}>
-                              {label}
-                              <Icon name="check" size={20} />
-                            </button>
-                          ) : (
-                            <button key={i} class="btn btn-wide btn-primary" data-ui="batch" onClick={() => void shareBatch(i)}>
-                              {label}
-                              <Icon name="share" size={20} />
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </Scene>
+    <div class="batch" data-ui="batches">
+      <p class="wiz-text" data-ui="batch-text">
+        Compartilas de a 10. En cada tanda elegí Google Fotos.
+      </p>
+      {batches.map((b, i) => {
+        const from = i * BATCH_SIZE + 1;
+        const to = from + b.length - 1;
+        const label = from === to ? `Foto ${from}` : `Fotos ${from} a ${to}`;
+        return st.batches.includes(i) ? (
+          <button key={i} class="btn btn-wide btn-done" data-ui="batch-done" onClick={() => void shareBatch(i)}>
+            {label}
+            <Icon name="check" size={20} />
+          </button>
+        ) : (
+          <button key={i} class="btn btn-wide btn-primary" data-ui="batch" onClick={() => void shareBatch(i)}>
+            {label}
+            <Icon name="share" size={20} />
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const downloadBlock = st.photosDownloaded ? (
+    <Scene name="submit:album-downloaded">
+      <span class="ok" data-ui="download-ok">
+        <Icon name="check" size={20} />
+        {plural(photoRows.length, 'foto guardada', 'fotos guardadas')} en Descargas
+      </span>
+      <button class="btn btn-wide" data-ui="download-again" disabled={savingPhotos} onClick={() => void downloadPhotos()}>
+        <Icon name="download" />
+        Descargar de nuevo
+      </button>
+      <p class="wiz-text" data-ui="download-saved-hint">
+        En Google Fotos están en Biblioteca → Download.
+      </p>
+    </Scene>
+  ) : (
+    <>
+      <button class="btn btn-wide" data-ui="download-photos" disabled={savingPhotos} onClick={() => void downloadPhotos()}>
+        <Icon name="download" />
+        Descargar fotos
+      </button>
+      <p class="wiz-text" data-ui="download-hint">
+        Guarda una copia de cada foto en Descargas del teléfono.
+      </p>
+    </>
   );
 
   const body2 = (
@@ -401,6 +451,20 @@ export function Submit({ survey, entries, names, overlay, onClose, onOpenOverlay
               </div>
             </div>
           </div>
+          {shareError !== null && (
+            <Scene name="submit:album-share-error">
+              <div class="banner banner-error" data-ui="share-error">
+                <Icon name="info" size={22} />
+                <p class="share-err" data-ui="share-error-text">
+                  Android no abrió el menú para compartir. Probá de nuevo o usá “Descargar fotos”.
+                  <br />
+                  <span class="err-code" data-ui="share-error-code">
+                    {shareError}
+                  </span>
+                </p>
+              </div>
+            </Scene>
+          )}
           <div class="sub-step" data-ui="sub-step">
             {checkNum(st.shared, 2)}
             <div class="sub-main">
@@ -413,29 +477,27 @@ export function Submit({ survey, entries, names, overlay, onClose, onOpenOverlay
                     <Icon name="check" size={20} />
                     {plural(photoRows.length, 'foto compartida', 'fotos compartidas')}
                   </span>
-                  <button
-                    class="btn btn-wide"
-                    data-ui="share-again"
-                    onClick={() => update({ shared: false, batches: st.batches === null ? null : [] })}
-                  >
+                  <button class="btn btn-wide" data-ui="share-again" onClick={() => update({ shared: false, batches: [] })}>
                     <Icon name="share" />
                     Compartir de nuevo
                   </button>
                 </>
-              ) : st.batches !== null ? null : (
+              ) : batches.length > 1 ? (
+                batchBlock
+              ) : (
                 <>
-                  <button class="btn btn-primary btn-wide" data-ui="share" onClick={() => void shareAll()}>
+                  <button class="btn btn-primary btn-wide" data-ui="share" onClick={() => void shareBatch(0)}>
                     <Icon name="share" />
                     {`Compartir ${plural(photoRows.length, 'foto', 'fotos')}`}
                   </button>
                   <p class="wiz-text" data-ui="share-hint">
-                    Elegí Google Fotos, creá un álbum nuevo y pegale el nombre.
+                    Elegí Google Fotos y las sube todas.
                   </p>
                 </>
               )}
+              {downloadBlock}
             </div>
           </div>
-          {!st.shared && st.batches !== null && batchBlock}
           {linkStep(3, link !== '')}
         </>
       )}

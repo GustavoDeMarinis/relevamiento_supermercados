@@ -45,9 +45,12 @@ describe('texts', () => {
 });
 
 describe('splitBatches', () => {
-  it('splits 45 photos into 20, 20 and 5', () => {
-    const photos = Array.from({ length: 45 }, (_, i) => i);
-    expect(splitBatches(photos).map((b) => b.length)).toEqual([20, 20, 5]);
+  const photos = (n: number) => Array.from({ length: n }, (_, i) => i);
+  it('splits 38 photos into 10, 10, 10 and 8', () => {
+    expect(splitBatches(photos(38)).map((b) => b.length)).toEqual([10, 10, 10, 8]);
+  });
+  it('keeps 10 photos in one batch and 0 in none', () => {
+    expect(splitBatches(photos(10)).map((b) => b.length)).toEqual([10]);
     expect(splitBatches([]).length).toBe(0);
   });
 });

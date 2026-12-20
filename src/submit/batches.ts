@@ -1,4 +1,4 @@
-export const BATCH_SIZE = 20;
+export const BATCH_SIZE = 10;
 
 /** Splits a list into consecutive chunks of at most `size`. */
 export function splitBatches<T>(items: T[], size: number = BATCH_SIZE): T[][] {

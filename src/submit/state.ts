@@ -12,8 +12,10 @@ export interface SubmitState {
   changed: boolean;
   copied: boolean;
   shared: boolean;
-  /** null: sharing all photos at once; otherwise the indexes of the batches already shared. */
-  batches: number[] | null;
+  /** Indexes of the batches already shared. */
+  batches: number[];
+  /** "Descargar fotos" was used. */
+  photosDownloaded: boolean;
   link: string;
   gmailOpened: boolean;
   done: boolean;
@@ -28,13 +30,18 @@ export const freshState = (date: string): SubmitState => ({
   changed: false,
   copied: false,
   shared: false,
-  batches: null,
+  batches: [],
+  photosDownloaded: false,
   link: '',
   gmailOpened: false,
   done: false,
 });
 
-export const loadSubmit = () => get<SubmitState>(KEY);
+/** Saved states from before 0009 had `batches: null` ("all at once"); they load as no batch shared. */
+export const loadSubmit = async (): Promise<SubmitState | undefined> => {
+  const saved = await get<Omit<SubmitState, 'batches' | 'photosDownloaded'> & { batches: number[] | null; photosDownloaded?: boolean }>(KEY);
+  return saved && { ...saved, batches: saved.batches ?? [], photosDownloaded: saved.photosDownloaded ?? false };
+};
 export const saveSubmit = (s: SubmitState) => set(KEY, s);
 
 /** Back to step 1 after a change made since the download; copied name, shared photos and link stay. */
