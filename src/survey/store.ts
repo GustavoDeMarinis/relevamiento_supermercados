@@ -26,6 +26,8 @@ export interface LoadedSurvey {
   survey: SurveyRecord;
   entries: Entries;
   bannerClosed: boolean;
+  /** Names of the categories she marked as completed. */
+  completed: string[];
 }
 
 export const EMPTY_ENTRY: Entry = { price: '', offer: false, photo: 'none' };
@@ -37,7 +39,8 @@ export async function loadSurvey(): Promise<LoadedSurvey | null> {
   if (!survey) return null;
   const entries = (await get<Entries>('entries')) ?? {};
   const bannerClosed = (await get<boolean>('bannerClosed')) ?? false;
-  return { survey, entries, bannerClosed };
+  const completed = (await get<string[]>('completed')) ?? [];
+  return { survey, entries, bannerClosed, completed };
 }
 
 /** Replaces everything (previous survey, entries and photos) with the freshly read file. */
@@ -66,7 +69,7 @@ export async function createSurvey(file: { name: string; bytes: ArrayBuffer }, p
   } catch {
     // Not critical: the data is still stored, just evictable.
   }
-  return { survey, entries, bannerClosed: false };
+  return { survey, entries, bannerClosed: false, completed: [] };
 }
 
 /** Counts every save of an entry or a photo, so the submit can tell if anything changed after a download. */
@@ -105,4 +108,6 @@ export async function closeBanner(): Promise<void> {
   await set('bannerClosed', true);
 }
 
-
+export async function saveCompleted(names: string[]): Promise<void> {
+  await set('completed', names);
+}

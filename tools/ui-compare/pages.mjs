@@ -248,7 +248,6 @@ export const PAGES = [
 
 const N = '0004-navigation.html'
 PAGES.push(
-  { board: N, screen: 'list', path: '/', setup: fillNav },
   {
     board: N,
     screen: 'list:no-categories',
@@ -257,33 +256,6 @@ PAGES.push(
     // the 0003 entries; the absence of category headers by the headless check (criterion 4).
     root: '.header',
     setup: (page) => load(page, navPlain),
-  },
-  {
-    board: N,
-    screen: 'list:categories',
-    path: '/',
-    root: '.scrim',
-    setup: async (page) => {
-      await load(page, nav)
-      // Pin the second category, as in the board.
-      await page.locator('.list').evaluate((el) => {
-        const second = el.querySelectorAll('[data-group]')[1]
-        el.scrollTop += second.getBoundingClientRect().top - el.getBoundingClientRect().top + 100
-      })
-      await page.waitForTimeout(300)
-      await page.locator('[data-ui=cats-btn]').click()
-      await page.locator('[data-ui=cats-sheet]').waitFor()
-    },
-  },
-  {
-    board: N,
-    screen: 'search',
-    path: '/',
-    setup: async (page) => {
-      await fillNav(page)
-      await searchFor(page, 'aceite')
-      await page.locator('[data-ui=search-count]').waitFor()
-    },
   },
   {
     board: N,
@@ -606,3 +578,84 @@ async function toDone(page) {
   await page.locator('[data-ui=dialog-confirm]').click()
   await screenOf(page, 'submit:done')
 }
+
+// ===== 0010: completed categories =====
+const C = '0010-categories.html'
+const markDone = (page, name) => page.locator('[data-group]', { hasText: name }).first().locator('.cat-check').click()
+
+const INFANTIL = ['LECHE INFANTIL NUTRIBEBE 1 LATA X800G', 'PURE DE FRUTAS PEQUEÑIN POUCH X90G', 'CEREAL INFANTIL CRECER CAJA X200G']
+// The 0010 board draws ACEITES COMESTIBLES (11) and AGUAS (3) completed, ALIMENTACION INFANTIL (3) and ALIMENTO PARA ANIMALES (50).
+const catsProducts = (animalCount) => [
+  ...NAV_PRODUCTS.slice(0, 14),
+  ...INFANTIL.map((name, i) => ({ category: 'ALIMENTACION INFANTIL', code: String(4001 + i), name, ean: String(7790000000123 + i * 7) })),
+  ...Array.from({ length: animalCount }, (_, i) => ({
+    category: 'ALIMENTO PARA ANIMALES',
+    code: String(4100 + i),
+    name: `ALIMENTO PERRO ADULTO MODELO ${i + 1} X15KG`,
+    ean: String(7790000001000 + i * 7),
+  })),
+]
+const cats = Buffer.from(await buildFixture({ products: catsProducts(50) }))
+// The board hooks only the first row, so `list` uses a short group whose rows all have their photo (no photo-btn / offer-on parts).
+const catsShort = Buffer.from(await buildFixture({ products: catsProducts(3) }))
+const animals = Buffer.from(await buildFixture({ products: catsProducts(50).slice(17) }))
+
+/** The 0010 fixture with ACEITES COMESTIBLES and AGUAS completed and some values in ALIMENTACION INFANTIL. */
+async function twoDone(page, buffer = cats) {
+  await load(page, buffer)
+  const [a, b, c] = INFANTIL.map((name) => named(page, name))
+  await a.locator('.price-input').fill('18999')
+  await takePhotoOf(page, INFANTIL[0])
+  await b.locator('.price-input').fill('1250.5')
+  await takePhotoOf(page, INFANTIL[1])
+  await c.locator('.price-input').fill('32990')
+  await takePhotoOf(page, INFANTIL[2])
+  if (buffer === catsShort) for (const n of [1, 2, 3]) await takePhotoOf(page, `ALIMENTO PERRO ADULTO MODELO ${n} `)
+  await markDone(page, 'ACEITES COMESTIBLES')
+  await markDone(page, 'AGUAS')
+  await page.locator('.list').evaluate((el) => (el.scrollTop = 0))
+}
+
+PAGES.push(
+  { board: C, screen: 'list', path: '/', setup: (page) => twoDone(page, catsShort) },
+  {
+    board: C,
+    screen: 'list:categories',
+    path: '/',
+    root: '.scrim',
+    setup: async (page) => {
+      await twoDone(page)
+      // Pin ALIMENTACION INFANTIL, as in the board.
+      await page.locator('.list').evaluate((el) => {
+        const third = el.querySelectorAll('[data-group]')[2]
+        el.scrollTop += third.getBoundingClientRect().top - el.getBoundingClientRect().top + 10
+      })
+      await page.waitForTimeout(300)
+      await page.locator('[data-ui=cats-btn]').click()
+      await page.locator('[data-ui=cats-sheet]').waitFor()
+    },
+  },
+  // The mini screens draw one header: the app shows the first one of its list.
+  { board: C, screen: 'cat:open', path: '/', root: '.cat-header', setup: (page) => load(page, animals) },
+  {
+    board: C,
+    screen: 'cat:done',
+    path: '/',
+    root: '.cat-header',
+    setup: async (page) => {
+      await load(page, nav)
+      await markDone(page, 'ACEITES COMESTIBLES')
+    },
+  },
+  {
+    board: C,
+    screen: 'cat:search',
+    path: '/',
+    root: '.cat-header',
+    setup: async (page) => {
+      await twoDone(page)
+      await searchFor(page, 'agua')
+      await page.locator('[data-ui=search-count]').waitFor()
+    },
+  },
+)

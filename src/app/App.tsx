@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { readSurvey, type ParsedSurvey } from '../excel/reader';
+import { foldedGroups } from '../survey/folding';
 import { groupByCategory, isUngrouped } from '../survey/groups';
 import { photoFileNames } from '../survey/photoName';
 import { matches } from '../survey/search';
@@ -11,6 +12,7 @@ import {
   deletePhoto,
   loadSurvey,
   photoCount,
+  saveCompleted,
   savePhoto,
   saveEntry,
   type Entries,
@@ -54,6 +56,7 @@ export function App() {
   const [layers, setLayersState] = useState<Layer[]>([]);
   const [photoVersion, setPhotoVersion] = useState(0);
   const [query, setQuery] = useState('');
+  const [completed, setCompleted] = useState<string[]>([]);
 
   const layersRef = useRef<Layer[]>([]);
   const entriesRef = useRef<Entries>({});
@@ -79,6 +82,7 @@ export function App() {
     setLoaded(survey);
     setEntries(entriesRef.current);
     setBannerClosed(survey?.bannerClosed ?? false);
+    setCompleted(survey?.completed ?? []);
   };
 
   // Boot: open the stored survey, if any.
@@ -178,6 +182,12 @@ export function App() {
     }
   };
 
+  const toggleCompleted = (category: string) => {
+    const next = completed.includes(category) ? completed.filter((c) => c !== category) : [...completed, category];
+    setCompleted(next);
+    void saveCompleted(next);
+  };
+
   const confirmReplace = async (layer: Extract<Layer, { kind: 'replace' }>) => {
     const fresh = await createSurvey(layer.file, layer.parsed);
     apply(fresh);
@@ -195,6 +205,8 @@ export function App() {
   }, [loaded, searching, trimmed]);
   const groups = useMemo(() => (found === loaded?.survey.products ? allGroups : groupByCategory(found)), [found, allGroups, loaded]);
   const showHeaders = !isUngrouped(groups);
+  const completedSet = useMemo(() => new Set(completed), [completed]);
+  const folded = foldedGroups(groups, completedSet, searching);
   const showSheet = layers.some((l) => l.kind === 'cats');
 
   // Which category is pinned: observe a thin strip at the top of the list (no scroll listeners).
@@ -405,23 +417,41 @@ export function App() {
               </p>
             </div>
           ) : (
-            groups.map((g, i) => (
-              <div key={`${i}:${g.category}`} data-group={i}>
-                {showHeaders && (
-                  <div class="cat-header" data-ui="cat-header">
-                    <span class="cat-name" data-ui="cat-name">
-                      {g.category || NO_CATEGORY}
-                    </span>
-                    <span class="cat-count" data-ui="cat-count">
-                      {productsText(g.products.length)}
-                    </span>
-                  </div>
-                )}
-                {g.products.map((p) => (
-                  <Row key={p.row} product={p} entry={entries[p.row] ?? EMPTY_ENTRY} {...actions} />
-                ))}
-              </div>
-            ))
+            groups.map((g, i) => {
+              const done = folded[i] === true;
+              const label = g.category || NO_CATEGORY;
+              return (
+                <div key={`${i}:${g.category}`} data-group={i}>
+                  {showHeaders && (
+                    <div
+                      class={searching ? 'cat-header cat-search' : done ? 'cat-header cat-header-done' : 'cat-header'}
+                      data-ui={searching ? 'cat-header-search' : done ? 'cat-header-done' : 'cat-header'}
+                    >
+                      <div class="cat-text">
+                        <span class="cat-name" data-ui={done ? 'cat-name-done' : 'cat-name'}>
+                          {label}
+                        </span>
+                        <span class="cat-count" data-ui={done ? 'cat-count-done' : 'cat-count'}>
+                          {done ? 'Completa' : productsText(g.products.length)}
+                        </span>
+                      </div>
+                      {!searching && (
+                        <button
+                          class={done ? 'cat-check cat-check-on' : 'cat-check'}
+                          data-ui={done ? 'cat-check-on' : 'cat-check'}
+                          aria-pressed={done}
+                          aria-label={done ? `Desmarcar ${label.toLowerCase()}` : `Marcar ${label.toLowerCase()} como completa`}
+                          onClick={() => toggleCompleted(g.category)}
+                        >
+                          <Icon name={done ? 'checkCircle' : 'circle'} size={28} />
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {!done && g.products.map((p) => <Row key={p.row} product={p} entry={entries[p.row] ?? EMPTY_ENTRY} {...actions} />)}
+                </div>
+              );
+            })
           )}
         </div>
 
@@ -439,15 +469,19 @@ export function App() {
               <div class="cat-list" data-ui="cat-list">
                 {allGroups.map((g, i) => {
                   const current = i === currentGroup;
+                  const done = completedSet.has(g.category);
                   return (
                     <button
                       key={i}
-                      class={current ? 'cat-item cat-item-current' : 'cat-item'}
-                      data-ui={current ? 'cat-item-current' : 'cat-item'}
+                      class={`cat-item${current ? ' cat-item-current' : ''}${done ? ' cat-item-done' : ''}`}
+                      data-ui={done ? 'cat-item-done' : current ? 'cat-item-current' : 'cat-item'}
                       onClick={() => goToCategory(i)}
                     >
-                      <span data-ui={current ? undefined : 'cat-item-name'}>{g.category || NO_CATEGORY}</span>
-                      <span class="cat-item-count" data-ui={current ? undefined : 'cat-item-count'}>
+                      <span class="cat-item-main">
+                        {done && <Icon name="tick" size={20} cls="cat-item-tick" ui="cat-item-tick" />}
+                        <span data-ui={done ? 'cat-item-done-name' : current ? undefined : 'cat-item-name'}>{g.category || NO_CATEGORY}</span>
+                      </span>
+                      <span class="cat-item-count" data-ui={current || done ? undefined : 'cat-item-count'}>
                         {g.products.length}
                       </span>
                     </button>
